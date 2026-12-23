@@ -122,18 +122,29 @@ def read_files(paths, root, budget_chars):
     return "\n\n".join(parts), notes
 
 
-def local_task(args, root):
+def failed(text):
+    """A status-line message from unreachable()/error_text() as a run_local_task result."""
+    head, _, rest = text.partition("\n")
+    return {"status": head.removeprefix("status: "), "answer": rest, "notes": []}
+
+
+def run_local_task(args, root):
+    """Do one local_task. Returns a dict: status (ok, partial, busy, unreachable, error), answer, notes, and on
+    success model, seconds, ttft, prompt_tokens, completion_tokens, files."""
     status, health = request("/health", timeout=5)
     if status == 0:
-        return unreachable(health), True
+        return failed(unreachable(health))
     if status != 200:
-        return error_text(status, health), True
+        return failed(error_text(status, health))
     if not health.get("route"):
-        return f"status: busy\n{health.get('reason')}", True
+        return {"status": "busy", "answer": health.get("reason"), "notes": []}
     max_tokens = int(args.get("max_tokens") or 1500)
     budget = int((health.get("context") or 12288) * CHARS_PER_TOKEN) - len(args["task"]) - int(max_tokens * CHARS_PER_TOKEN) - 2000
     files, notes = read_files(args.get("paths") or [], root, max(budget, 4000))
-    prompt = args["task"] + (f"\n\nFiles:\n\n{files}" if files else "")
+    # The task goes after the files: small models follow the last thing they read, and lose an instruction
+    # that sits above thousands of lines (measured with `homerig benchmark`).
+    prompt = (f"Files:\n\n{files}\n\n---\nTask (answer exactly this, in the format asked for):\n{args['task']}"
+              if files else args["task"])
     start = time.time()
     status, body = request("/v1/chat/completions", {
         "model": "homerig", "max_tokens": max_tokens,
@@ -141,9 +152,9 @@ def local_task(args, root):
                       "and concise. If the files don't contain the answer, say so instead of guessing."},
                      {"role": "user", "content": prompt}]}, timeout=CONFIG["watchdog"]["first_token_s"] + 600)
     if status == 0:
-        return unreachable(body), True
+        return failed(unreachable(body))
     if status != 200:
-        return error_text(status, body), True
+        return failed(error_text(status, body))
     choice = body["choices"][0]
     answer = choice["message"]["content"].strip()
     if choice.get("finish_reason") == "length":
@@ -151,11 +162,21 @@ def local_task(args, root):
                      "max_tokens or a narrower task")
     partial = any(n.startswith(("truncated", "skipped", "the answer")) for n in notes)
     usage = body.get("usage") or {}
-    sent = len(args.get("paths") or []) - len([n for n in notes if n.startswith("skipped")])
-    footer = (f"[homerig: {body.get('model', '?').split('/')[-1]} on your GPU, {time.time() - start:.1f}s, "
-              f"{sent} file(s), {usage.get('prompt_tokens', '?')} tokens read locally]")
-    return (f"status: {'partial' if partial else 'ok'}\n{answer}\n\n{footer}"
-            + ("\n" + "\n".join(notes) if notes else "")), False
+    return {"status": "partial" if partial else "ok", "answer": answer, "notes": notes,
+            "model": body.get("model", "?"), "seconds": round(time.time() - start, 1),
+            "ttft": (body.get("homerig") or {}).get("ttft"), "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+            "files": len(args.get("paths") or []) - len([n for n in notes if n.startswith("skipped")])}
+
+
+def local_task(args, root):
+    r = run_local_task(args, root)
+    if r["status"] not in ("ok", "partial"):
+        return f"status: {r['status']}\n{r['answer']}", True
+    footer = (f"[homerig: {r['model'].split('/')[-1]} on your GPU, {r['seconds']:.1f}s, {r['files']} file(s), "
+              f"{r['prompt_tokens'] or '?'} tokens read locally]")
+    return (f"status: {r['status']}\n{r['answer']}\n\n{footer}"
+            + ("\n" + "\n".join(r["notes"]) if r["notes"] else "")), False
 
 
 def gpu_status():

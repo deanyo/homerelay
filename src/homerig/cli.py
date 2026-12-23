@@ -9,6 +9,8 @@
   homerig status           what the GPU is doing, whether it would take work, and totals so far
   homerig pause [--for M]  stop all local work and unload models (optionally for M minutes)
   homerig resume           start taking work again
+  homerig demo             find the errors in a sample log on your GPU, and check the answer
+  homerig benchmark        five tasks with known answers: accuracy, speed, VRAM; saves a JSON report
   homerig setup            pick models for this hardware and pull them
   homerig doctor           check Ollama, models, logins, GPU and gateway
 """
@@ -47,6 +49,12 @@ def main(argv=None):
     pause = sub.add_parser("pause", help="stop local work and unload models")
     pause.add_argument("--for", dest="minutes", type=float, help="resume by itself after this many minutes")
     sub.add_parser("resume", help="start taking work again")
+    sub.add_parser("demo", help="find the errors in a sample log on your GPU and check the answer")
+    bench = sub.add_parser("benchmark", help="tasks with known answers: accuracy, speed and VRAM")
+    bench.add_argument("--tasks", nargs="+", choices=["log", "bugs", "arch", "tests", "doc"])
+    bench.add_argument("--repeat", type=int, default=1)
+    bench.add_argument("--scale", type=int, default=1, help="make fixtures N times bigger (to see truncation)")
+    bench.add_argument("--out", help="where to save the JSON report")
     setup = sub.add_parser("setup", help="pick models for this hardware and pull them")
     setup.add_argument("--preset", choices=["standard", "uncensored"], default="standard")
     setup.add_argument("--yes", action="store_true", help="don't ask for confirmation")
@@ -74,6 +82,9 @@ def main(argv=None):
     if a.cmd in ("status", "pause", "resume"):
         from . import remote
         return remote.status() if a.cmd == "status" else remote.pause(a.minutes) if a.cmd == "pause" else remote.resume()
+    if a.cmd in ("demo", "benchmark"):
+        from . import bench
+        return bench.demo() if a.cmd == "demo" else bench.benchmark(a.tasks, a.repeat, a.scale, a.out)
     if a.cmd == "setup":
         from .setup_wizard import setup as run_setup
         return run_setup(a.preset, yes=a.yes, pull_models=not a.no_pull)
