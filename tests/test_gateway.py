@@ -113,8 +113,10 @@ def test_ollama_api_chat_streams_ndjson(server, monkeypatch):
 
 def test_own_tailnet_devices_get_in_without_a_token(monkeypatch):
     def fake_run(cmd, **kw):
+        # Like the real CLI: flags must come before the positional IP.
+        assert cmd[2] == "--json" and all(not a.startswith("-") for a in cmd[3:]), cmd
         out = {"status": {"Self": {"UserID": 7}},
-               "whois": {"Node": {"User": 7 if cmd[2] == "100.1.1.1" else 9, "Tags": None}}}[cmd[1]]
+               "whois": {"Node": {"User": 7 if cmd[-1] == "100.1.1.1" else 9, "Tags": None}}}[cmd[1]]
         return type("P", (), {"stdout": json.dumps(out)})()
     monkeypatch.setattr(gateway.subprocess, "run", fake_run)
     gateway._owners.clear()
@@ -164,3 +166,54 @@ def test_stall_before_output_is_503(server, monkeypatch):
     monkeypatch.setattr(gateway, "ollama_stream", fake_stream(stall=True))
     status, _ = post(server + "/v1/chat/completions", {"model": "homerig", "stream": True, "messages": []})
     assert status == 503
+
+
+def raw(url, method="GET", headers=None, body=None):
+    req = urllib.request.Request(url, body, headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def test_web_pages_cannot_use_the_loopback_listener(server):
+    # A page on another site, rebound to 127.0.0.1 (foreign Host) or posting cross-site (foreign Origin).
+    assert raw(server + "/api/version", headers={"Host": "attacker.example:11435"})[0] == 403
+    status, _ = raw(server + "/pause", "POST", {"Origin": "https://attacker.example", "Content-Type": "text/plain"},
+                    b'{"minutes": 600}')
+    assert status == 403 and not gateway.arbiter.paused()
+    assert raw(server + "/", headers={"Origin": "null"})[0] == 403
+    # This machine's own pages and apps, and plain clients with no Origin, still get in.
+    assert raw(server + "/", headers={"Origin": "http://localhost:3000"})[0] == 200
+    assert raw(server + "/", headers={"Origin": "vscode-webview://abc"})[0] == 200
+    assert raw(server + "/", headers={"Host": "dyopc.tail1616f5.ts.net:11435"})[0] == 200
+
+
+@pytest.mark.parametrize("header,ok", [
+    ("127.0.0.1:11435", True), ("[::1]:11435", True), ("100.98.5.11", True), ("localhost", True),
+    ("box.tail1616f5.ts.net", True), ("nas.local:11435", True), ("evil.example", False),
+    ("127.0.0.1.nip.io", False), ("", False),
+])
+def test_allowed_host(header, ok):
+    assert gateway.allowed_host(header) is ok
+
+
+def test_ollama_cli_heartbeat_and_rm(server):
+    assert raw(server + "/", "HEAD")[0] == 200
+    assert raw(server + "/api/delete", "DELETE", {"Content-Type": "application/json"}, b'{"model": "x"}')[0] == 403
+
+
+def test_ollama_client_cannot_raise_the_context(server, monkeypatch):
+    monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 13000, "util": 5, "ours": {}})
+    sent = {}
+
+    def fake_watched(path, payload):
+        sent.update(payload)
+        yield {"message": {"content": ""}, "done": True}
+    monkeypatch.setattr(gateway, "watched", fake_watched)
+    tier = gateway.CONFIG["orchestrator"]
+    post(server + "/api/chat", {"model": tier["model"], "options": {"num_ctx": 262144}, "messages": []})
+    assert sent["options"]["num_ctx"] == tier["num_ctx"]
+    post(server + "/api/chat", {"model": tier["model"], "options": {"num_ctx": 2048}, "messages": []})
+    assert sent["options"]["num_ctx"] == 2048

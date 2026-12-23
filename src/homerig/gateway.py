@@ -17,9 +17,12 @@ OLLAMA_HOST at it) talks to this instead of Ollama:
 Run:  homerig gateway            (listens on config gateway.host:port, default 127.0.0.1:11435)
 """
 
+import ipaddress
 import json
 import os
 import secrets
+import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -27,6 +30,7 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from . import __version__, arbiter, gpu
 from .config import CONFIG, LOGS
@@ -39,6 +43,9 @@ ALIASES = {VIRTUAL, "homerelay", "relay"}  # older names, kept so existing confi
 TIERS = ("orchestrator", "orchestrator_light")
 GPU_LOCK = threading.Lock()
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+# Browser-based apps that may call a local Ollama, as Ollama itself allows (plus localhost on any port).
+APP_ORIGINS = ("app://", "file://", "tauri://", "vscode-webview://", "vscode-file://", "chrome-extension://",
+               "moz-extension://", "safari-web-extension://")
 LOG = LOGS / "gateway.jsonl"
 OLLAMA_READ = {"/api/tags", "/api/ps", "/api/version"}           # GET, passed straight through
 OLLAMA_RUN = {"/api/chat", "/api/generate", "/api/embed", "/api/embeddings"}  # go through the GPU checks
@@ -202,6 +209,7 @@ def looks_truncated(prompt_tokens, ctx, estimate):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 120  # an idle or stalled connection is dropped instead of holding a thread forever
 
     def log_message(self, *args):  # quiet; requests go to gateway.jsonl
         pass
@@ -221,6 +229,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(status, {"error": {"message": message, "type": kind, **extra}})
 
     def authorised(self):
+        # A web page in a browser on this machine can reach the loopback listener too, so first turn away
+        # requests addressed to a name we don't answer to (DNS rebinding) or sent by a web page (cross-site).
+        if not allowed_host(self.headers.get("Host", "")):
+            self.send_json(403, {"error": "homerig doesn't answer to that Host name; add it to gateway.allowed_hosts"})
+            return False
+        origin = self.headers.get("Origin")
+        if origin and not allowed_origin(origin):
+            self.send_json(403, {"error": "requests from web pages are refused; add the origin to gateway.allowed_origins"})
+            return False
         # Requests on the loopback listener come from this machine; anything else needs the token or must come
         # from one of the owner's own devices on the tailnet.
         if self.server.server_address[0] in LOOPBACK:
@@ -228,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
         sent = self.headers.get("Authorization", "")
         if secrets.compare_digest(sent.encode(), f"Bearer {token()}".encode()):
             return True
-        if my_device(self.client_address[0]):
+        if self.connection.getsockname()[0].startswith("100.") and my_device(self.client_address[0]):
             return True
         self.error(401, "missing or wrong bearer token (or connect from one of your own devices on Tailscale)", "auth")
         return False
@@ -272,6 +289,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_text("Ollama is running")  # what Ollama answers, and what Ollama clients probe for
         else:
             self.error(404, "not found", "not_found")
+
+    def do_HEAD(self):
+        # The ollama CLI sends HEAD / as a heartbeat before every command.
+        if not self.authorised():
+            return
+        self.send_response(200 if self.path.split("?")[0].rstrip("/") == "" else 404)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_DELETE(self):
+        # ollama rm sends DELETE /api/delete.
+        if self.authorised():
+            self.send_json(403, {"error": "manage models on the PC itself (ollama pull/rm there), not through homerig"})
 
     def do_POST(self):
         if not self.authorised():
@@ -336,8 +367,13 @@ class Handler(BaseHTTPRequestHandler):
             log({"outcome": "busy", "api": "ollama", "reason": keep})
             return self.send_json(503, {"error": keep.replace(" Do this task yourself.", "")})
         body["model"], body["keep_alive"] = model, keep  # our keep_alive, so a client can't pin VRAM a game needs
-        if any(CONFIG[t]["model"] == model for t in TIERS):  # same num_ctx as homerig's own use: one loaded copy
-            body.setdefault("options", {}).setdefault("num_ctx", context_for(model))
+        # Same num_ctx as homerig's own use, so there's one loaded copy. A client may ask for less, not more: a huge
+        # window can push the model out of VRAM. Raise it in homerig's config instead.
+        opts = body["options"] = body.get("options") if isinstance(body.get("options"), dict) else {}
+        try:
+            opts["num_ctx"] = min(int(opts.get("num_ctx") or context_for(model)), context_for(model))
+        except (TypeError, ValueError):
+            opts["num_ctx"] = context_for(model)
         start = time.time()
         if path in ("/api/embed", "/api/embeddings") or body.get("stream") is False:
             log({"outcome": "ok", "api": "ollama", "path": path, "model": model})
@@ -487,6 +523,48 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
+def host_part(value):
+    """'Example.com:11435' -> 'example.com', '[::1]:11435' -> '::1'."""
+    value = value.strip().lower()
+    if value.startswith("["):
+        return value[1:].split("]")[0]
+    return value.rsplit(":", 1)[0] if value.count(":") == 1 else value
+
+
+def allowed_host(header):
+    """True for a Host header naming this machine: an IP address, localhost, its own name, a Tailscale name, or one
+    listed in gateway.allowed_hosts. Any other name is a DNS-rebinding page posing as a different site."""
+    host = host_part(header)
+    if not host:
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    me = socket.gethostname().lower()
+    return (host == "localhost" or host.endswith((".localhost", ".ts.net", ".local", ".lan", ".home.arpa", ".internal"))
+            or host in (me, me.split(".")[0]) or host in [h.lower() for h in GW.get("allowed_hosts", [])])
+
+
+def allowed_origin(origin):
+    """True for an Origin header from this machine (localhost on any port) or an app, as Ollama allows."""
+    origin = origin.strip().lower()
+    if origin.startswith(APP_ORIGINS) or origin in [o.lower() for o in GW.get("allowed_origins", [])]:
+        return True
+    rest = origin.split("://", 1)[1] if "://" in origin else ""
+    return host_part(rest) in LOOPBACK | {"0.0.0.0"}
+
+
+def tailscale():
+    """The tailscale CLI. The gateway often starts at login with a short PATH, so also try the usual install spots."""
+    for c in (shutil.which("tailscale"), r"C:\Program Files\Tailscale\tailscale.exe",
+              "/Applications/Tailscale.app/Contents/MacOS/Tailscale"):
+        if c and Path(c).exists():
+            return c
+    return "tailscale"
+
+
 def my_device(ip):
     """True if ip is one of the gateway owner's own devices on their tailnet (same Tailscale user, not a tagged or
     shared node). Lets Ollama clients, which can't send a token, in from your own laptop and nobody else's."""
@@ -497,8 +575,11 @@ def my_device(ip):
         return known[0]
     ok = False
     try:
-        run = lambda *a: json.loads(subprocess.run(["tailscale", *a, "--json"], capture_output=True, text=True,  # noqa: E731
-                                                   timeout=5).stdout)
+        # Flags go before the IP: `tailscale whois <ip> --json` is rejected as "too many arguments".
+        # CREATE_NO_WINDOW: the gateway runs under pythonw, and a console program would flash a window mid-game.
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        run = lambda cmd, *a: json.loads(subprocess.run([tailscale(), cmd, "--json", *a], capture_output=True,  # noqa: E731
+                                                        text=True, timeout=5, creationflags=flags).stdout)
         me, peer = run("status")["Self"]["UserID"], run("whois", ip)["Node"]
         ok = peer.get("User") == me and not peer.get("Tags")
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
