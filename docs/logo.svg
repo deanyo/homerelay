@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="homerelay">
   <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
     <path d="M18 56 L60 20 L102 56 V100 H18 Z" stroke="#d97757"/>
-    <polyline points="40,62 52,74 40,86" stroke="#d97757"/>
-    <line x1="62" y1="86" x2="84" y2="86" stroke="#8a8a8a"/>
+    <polyline points="40,59 52,71 40,83" stroke="#d97757"/>
+    <line x1="61" y1="83" x2="81" y2="83" stroke="#8a8a8a"/>
   </g>
 </svg>
