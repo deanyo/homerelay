@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import __version__, arbiter, gpu
 from .config import CONFIG, LOGS
 from .engine import GpuStall, StreamIncomplete, fits, gpu_state, installed, ollama_up, unload_except
+from .files import estimate_tokens as estimate_text
 
 GW = CONFIG["gateway"]
 VIRTUAL = "homerig"
@@ -35,7 +36,6 @@ TIERS = ("orchestrator", "orchestrator_light")
 GPU_LOCK = threading.Lock()
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 LOG = LOGS / "gateway.jsonl"
-CHARS_PER_TOKEN = 3.5  # rough, on the generous side for code and logs
 
 
 class Yielded(GpuStall):
@@ -178,7 +178,13 @@ def ollama_stream(body, model, keep):
 
 
 def estimate_tokens(body):
-    return int(sum(len(flatten(m.get("content"))) for m in body.get("messages", [])) / CHARS_PER_TOKEN)
+    return estimate_text("\n".join(flatten(m.get("content")) for m in body.get("messages", [])))
+
+
+def looks_truncated(prompt_tokens, ctx, estimate):
+    """Ollama cuts an over-long prompt to half the window, so a prompt count of exactly ctx/2 on a request we
+    expected to be bigger means it was cut. A backstop: the estimate check before sending should prevent it."""
+    return bool(prompt_tokens) and abs(prompt_tokens - ctx // 2) <= 16 and estimate > ctx * 0.75
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -360,7 +366,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         seconds = round(time.time() - start, 1)
         log({"outcome": "ok", "model": model, "s": seconds, "ttft": ttft, "finish": finish, **usage})
-        meta = {"model": model, "seconds": seconds, "ttft": ttft, "finish": finish, "context": ctx}
+        meta = {"model": model, "seconds": seconds, "ttft": ttft, "finish": finish, "context": ctx, "warnings": []}
+        if looks_truncated(usage.get("prompt_tokens"), ctx, estimate):
+            meta["warnings"].append("input_truncated")
         if not stream:
             return self.send_json(200, {
                 "id": cid, "object": "chat.completion", "created": created, "model": model, "usage": usage,

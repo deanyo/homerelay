@@ -17,6 +17,16 @@ MAX_HITS = 80
 MAX_SEARCH_FILE = 1_000_000
 
 
+def estimate_tokens(text):
+    """Tokens a Qwen-style tokenizer will use, erring high. Measured on homerig's fixtures: digits cost a token each
+    (logs run at 1.6 characters per token), prose about 4.8, code about 3.4. A fixed characters-per-token ratio
+    underestimated logs by half, and Ollama silently drops whatever doesn't fit."""
+    digits = sum(c.isdigit() for c in text)
+    letters = sum(c.isalpha() for c in text)
+    other = sum(not c.isalnum() and not c.isspace() for c in text)
+    return int((digits + letters / 4.0 + other * 0.75) * 1.25)
+
+
 class FileError(Exception):
     """Shown to the model as the tool result, so it can correct itself."""
 
@@ -69,7 +79,7 @@ class Folder:
                 break
         return "\n".join(out) or "(empty folder)"
 
-    def read(self, path, start=1, end=None):
+    def read(self, path, start=1, end=None, max_chars=MAX_READ_CHARS):
         p = self.resolve(path)
         if not p.is_file():
             raise FileError(f"{path} is not a file.")
@@ -82,7 +92,7 @@ class Folder:
         for n in range(start, end + 1):
             line = f"{n:>5}  {lines[n - 1]}"
             used += len(line) + 1
-            if used > MAX_READ_CHARS:
+            if used > max_chars:
                 body.append(f"... truncated at line {n - 1} of {len(lines)}; read again with start={n}")
                 break
             body.append(line)

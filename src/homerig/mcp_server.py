@@ -18,11 +18,10 @@ from pathlib import Path
 
 from . import __version__
 from .config import CONFIG
-from .files import FileError, Folder
+from .files import FileError, Folder, estimate_tokens
 
 PROTOCOL = "2025-06-18"
-MAX_FILE_CHARS = 200_000
-CHARS_PER_TOKEN = 3.5
+MAX_FILE_CHARS = 2_000_000  # whole files are read, then cut to the model's context by estimated tokens
 
 TOOLS = [
     {"name": "local_task",
@@ -93,32 +92,37 @@ def error_text(status, body):
     return f"status: error\nhomerig gateway error {status}: {msg}"
 
 
-def read_files(paths, root, budget_chars):
-    """Text of the requested files, within the size budget. Returns (text, notes)."""
+def read_files(paths, root, budget_tokens):
+    """Text of the requested files, within a token budget. Returns (text, notes); every cut is in the notes."""
     folder = Folder(root)
     parts, notes, used = [], [], 0
     for raw in paths:
         try:
             p = Path(raw)
             rel = p.relative_to(folder.root) if p.is_absolute() else p
-            text = folder.read(str(rel))
+            text = folder.read(str(rel), max_chars=MAX_FILE_CHARS)
         except (FileError, ValueError) as e:
             notes.append(f"skipped {raw}: {e if isinstance(e, FileError) else 'outside the project folder'}")
             continue
         header = re.search(r"\((\d+) lines\)", text.split("\n", 1)[0])
         total = header.group(1) if header else "?"
-        room = min(MAX_FILE_CHARS, budget_chars - used)
-        if len(text) > room:
-            if room < 2000:
+        room = budget_tokens - used
+        if estimate_tokens(text) > room:
+            if room < 500:
                 notes.append(f"skipped {raw}: no room left in the local model's context; send it in a separate call")
                 continue
-            text = text[:room].rsplit("\n", 1)[0]
-            kept = text.count("\n")  # line 0 is the header, so this is the last line number included
+            lines = text.split("\n")
+            lo, hi = 1, len(lines)  # the most lines (header included) whose estimate fits
+            while lo < hi:
+                mid = (lo + hi + 1) // 2
+                lo, hi = (mid, hi) if estimate_tokens("\n".join(lines[:mid])) <= room else (lo, mid - 1)
+            text = "\n".join(lines[:lo])
+            kept = lo - 1  # line 0 is the header, so this is the last line number included
             text += "\n... truncated to fit the local model's context"
             notes.append(f"truncated {raw}: the local model saw lines 1-{kept} of {total}. For the rest, call again "
                          f"with a task covering lines {kept + 1} onwards, or split the file.")
         parts.append(text)
-        used += len(text)
+        used += estimate_tokens(text)
     return "\n\n".join(parts), notes
 
 
@@ -139,8 +143,8 @@ def run_local_task(args, root):
     if not health.get("route"):
         return {"status": "busy", "answer": health.get("reason"), "notes": []}
     max_tokens = int(args.get("max_tokens") or 1500)
-    budget = int((health.get("context") or 12288) * CHARS_PER_TOKEN) - len(args["task"]) - int(max_tokens * CHARS_PER_TOKEN) - 2000
-    files, notes = read_files(args.get("paths") or [], root, max(budget, 4000))
+    budget = (health.get("context") or 12288) - estimate_tokens(args["task"]) - max_tokens - 400  # 400: prompt wrapper
+    files, notes = read_files(args.get("paths") or [], root, max(budget, 1000))
     # The task goes after the files: small models follow the last thing they read, and lose an instruction
     # that sits above thousands of lines (measured with `homerig benchmark`).
     prompt = (f"Files:\n\n{files}\n\n---\nTask (answer exactly this, in the format asked for):\n{args['task']}"
@@ -157,6 +161,9 @@ def run_local_task(args, root):
         return failed(error_text(status, body))
     choice = body["choices"][0]
     answer = choice["message"]["content"].strip()
+    if "input_truncated" in ((body.get("homerig") or {}).get("warnings") or []):
+        notes.append("truncated input: Ollama dropped part of the input to fit the model's context, so the answer "
+                     "is based on part of the files; send less per call")
     if choice.get("finish_reason") == "length":
         notes.append(f"the answer hit max_tokens ({max_tokens}) and stops mid-way; call again with a higher "
                      "max_tokens or a narrower task")

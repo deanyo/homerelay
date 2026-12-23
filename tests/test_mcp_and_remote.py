@@ -160,8 +160,8 @@ def test_only_real_gateway_processes_match(args, expected):
 
 def test_truncation_says_which_lines_were_seen(tmp_path):
     (tmp_path / "big.log").write_text("\n".join(f"line {i} " + "x" * 80 for i in range(1, 2001)))
-    text, notes = mcp_server.read_files(["big.log"], tmp_path, budget_chars=20_000)
-    assert len(text) < 21_000
+    text, notes = mcp_server.read_files(["big.log"], tmp_path, budget_tokens=5_000)
+    assert mcp_server.estimate_tokens(text) <= 5_000
     assert notes and "saw lines 1-" in notes[0] and "of 2000" in notes[0]
 
 

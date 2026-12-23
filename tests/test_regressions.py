@@ -177,3 +177,37 @@ def test_summary_counts_outcomes_without_content(tmp_path):
     ]))
     s = gateway.summary(log)
     assert (s["requests"], s["ok"], s["refused_busy"], s["stopped"], s["prompt_tokens"]) == (3, 1, 1, 1, 900)
+
+
+# --- token estimates (found by the context benchmark) ------------------------------------
+
+def test_log_estimate_is_not_half_the_real_count():
+    """Ollama counted this log at 15,447 tokens; the old chars/3.5 estimate said 7,190, so a 12k context
+    silently kept half of it."""
+    from homerig import bench
+    from homerig.files import estimate_tokens
+    text = bench.log_fixture()[0]["app.log"]
+    assert estimate_tokens(text) >= 14_000
+
+
+def test_ollama_truncation_signature_is_flagged():
+    assert gateway.looks_truncated(6146, 12288, estimate=15000)
+    assert not gateway.looks_truncated(6146, 12288, estimate=6000)  # genuinely that size
+    assert not gateway.looks_truncated(9000, 12288, estimate=9000)
+
+
+def test_whole_files_are_read_not_cut_at_60k_chars(tmp_path):
+    from homerig import mcp_server
+    (tmp_path / "items.txt").write_text("\n".join(f"item_{i} | a sword | lore line here" for i in range(3000)))
+    text, notes = mcp_server.read_files(["items.txt"], tmp_path, budget_tokens=60_000)
+    assert "item_2999" in text and not notes
+
+
+def test_log_too_big_for_12k_is_refused_by_the_gateway(server, monkeypatch):  # noqa: F811
+    from homerig import bench
+    monkeypatch.setattr(gateway, "gpu_state", lambda: None)
+    monkeypatch.setattr(gateway, "ollama_stream", fake_stream("never"))
+    monkeypatch.setitem(gateway.CONFIG["orchestrator"], "num_ctx", 12288)
+    status, _ = post(server + "/v1/chat/completions", {"model": "homerig", "messages": [
+        {"role": "user", "content": bench.log_fixture()[0]["app.log"]}]})
+    assert status == 413
