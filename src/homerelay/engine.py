@@ -36,7 +36,14 @@ QUOTA_HINT = re.compile(r"usage limit|rate limit|limit reached|hit your limit|qu
                         r"too many requests|\b429\b|exceeded", re.I)
 
 
+def paid_api_allowed():
+    return bool(CONFIG.get("allow_paid_api"))
+
+
 def child_env():
+    """Environment for the claude/codex CLIs: API keys removed unless the user opted in to paid API use."""
+    if paid_api_allowed():
+        return dict(os.environ)
     return {k: v for k, v in os.environ.items() if k not in PAID_ENV}
 
 
@@ -94,6 +101,13 @@ class CallFailed(Exception):
 
 class GpuStall(Exception):
     """Local generation stalled or crawled, usually because a game took the VRAM."""
+
+
+class GpuSkipped(GpuStall):
+    """The GPU was busy and gpu.when_busy is "skip", so the turn wasn't attempted."""
+
+
+WHEN_BUSY = ("light", "cloud", "skip", "main")
 
 
 def ollama_chat(tier, messages, tools=None, progress=None, keep_alive=None, crawl_abort=True):
@@ -212,9 +226,11 @@ def installed(model):
 def run_codex(prompt, workdir, model=None):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "last.txt"
-        cmd = [shutil.which("codex"), "exec", "--skip-git-repo-check", "--ephemeral",
-               "-s", "read-only", "-c", 'forced_login_method="chatgpt"',
+        cmd = [shutil.which("codex"), "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
                "-C", str(workdir), "-o", str(out)]
+        if not paid_api_allowed():
+            # Fails cleanly at the ChatGPT plan's limit instead of falling back to API billing.
+            cmd += ["-c", 'forced_login_method="chatgpt"']
         if model:
             cmd += ["-m", model]
         p = subprocess.run(cmd + [prompt], capture_output=True, text=True, encoding="utf-8",
@@ -328,6 +344,7 @@ class Engine:
         self.history = []  # user / final-assistant turns only; tool chatter is dropped between turns
         self.tier = "orchestrator"
         self.keep_alive = CONFIG["gpu"]["keep_alive"]
+        self.when_busy = CONFIG["gpu"].get("when_busy", "light")  # light | cloud | skip | main
 
     def event(self, kind, msg):
         self.on_event(kind, msg)
@@ -391,12 +408,21 @@ class Engine:
         if fits("orchestrator", gpu):
             return "orchestrator", None
         free = f"{gpu['free'] / 1024:.1f} GB VRAM free"
+        cloud_ok = not self.local_only and any(m is None for m in self.quota.status().values())
+        if self.when_busy == "skip":
+            unload_except(None, gpu)
+            raise GpuSkipped(f"GPU busy ({free}), so this turn was skipped (gpu.when_busy is 'skip'). Try again later.")
+        if self.when_busy == "main":
+            return "orchestrator", f"GPU busy ({free}); using the main model anyway, it may be slow"
+        if self.when_busy == "cloud" and cloud_ok:
+            unload_except(None, gpu)  # give the game its VRAM back while we're not using it
+            return None, f"GPU busy ({free}); sending this turn to a subscription model"
         light = CONFIG["orchestrator_light"]["model"]
         if installed(light) and fits("orchestrator_light", gpu):
             unload_except(light, gpu)
             return "orchestrator_light", f"GPU busy ({free}); using the light model"
-        unload_except(None, gpu)  # give the game its VRAM back while we're not using it
-        if not self.local_only and any(m is None for m in self.quota.status().values()):
+        unload_except(None, gpu)
+        if cloud_ok:
             return None, f"GPU busy ({free}); sending straight to a subscription model"
         why = "uncensored mode" if self.local_only else "no subscription available"
         return "orchestrator_light", f"GPU busy ({free}) and {why}; the light model may be slow"

@@ -49,6 +49,7 @@ COMMANDS = {
     "/review": "/review = review last answer now · /review auto|always|off",
     "/reviewer": "who reviews: claude | codex | both",
     "/worker": "preferred worker for delegated jobs: claude | codex",
+    "/busy": "when the GPU is busy: light (smaller model) | cloud | skip (don't answer) | main (slow)",
     "/stats": "PC resources, loaded models, disks",
     "/quota": "subscription status · /quota reset",
     "/trace": "step-by-step detail of the last turn",
@@ -56,7 +57,7 @@ COMMANDS = {
     "/exit": "quit",
 }
 ARGS = {"/review": ["auto", "always", "off"], "/reviewer": ["claude", "codex", "both"],
-        "/worker": ["claude", "codex"], "/quota": ["reset"], "/cd": ["pick"]}
+        "/worker": ["claude", "codex"], "/quota": ["reset"], "/cd": ["pick"], "/busy": list(engine.WHEN_BUSY)}
 
 
 # --- State ------------------------------------------------------------------------
@@ -73,7 +74,7 @@ def save_state(eng):
     recent = [eng.workdir] + [d for d in load_state().get("recent_dirs", []) if d != eng.workdir]
     STATE.write_text(json.dumps({
         "workdir": eng.workdir, "recent_dirs": recent[:MAX_RECENT], "review_mode": eng.review_mode,
-        "reviewer": eng.reviewer, "worker": CONFIG["default_worker"], "uncensored": eng.local_only,
+        "reviewer": eng.reviewer, "worker": CONFIG["default_worker"], "uncensored": eng.local_only, "when_busy": eng.when_busy,
     }, indent=1), encoding="utf-8")
 
 
@@ -126,12 +127,18 @@ def banner(eng):
     console.print()
 
 
-def route_label(sampler):
+def route_label(sampler, when_busy="light"):
+    """Which model the next turn will use, following the gpu.when_busy setting."""
     g = sampler.gpu_state()
+    main = short(CONFIG["orchestrator"]["model"]).split(":")[-1]
     if g is None:
         return "?"
     if engine.fits("orchestrator", g):
-        return short(CONFIG["orchestrator"]["model"]).split(":")[-1]
+        return main
+    if when_busy in ("skip", "cloud"):
+        return when_busy
+    if when_busy == "main":
+        return f"{main} (slow)"
     if engine.fits("orchestrator_light", g):
         return short(CONFIG["orchestrator_light"]["model"]).split(":")[-1]
     return "cloud"
@@ -164,7 +171,7 @@ def toolbar(eng, sampler):
                 parts.append("gpu " + meter(f"{g['util']}%", g["util"], 70, 95)
                              + "  vram " + meter(vram, g["used"] / g["total"] * 100, 85, 95)
                              + ("  " + meter(f"{g['temp']:.0f}°C", g["temp"], 75, 83) if g.get("temp") is not None else "")
-                             + f"  <tb.dim>→</tb.dim> {route_label(sampler)}")
+                             + f"  <tb.dim>→</tb.dim> {route_label(sampler, eng.when_busy)}")
         return HTML(" " + "  <tb.dim>│</tb.dim>  ".join(parts) + " ")
     return render
 
@@ -195,7 +202,7 @@ def show_trace(r):
     console.print(t)
 
 
-def show_stats(sampler):
+def show_stats(sampler, when_busy="light"):
     s = sampler.snap
     if not s:
         console.print("[dim]  sampling…[/]")
@@ -208,7 +215,8 @@ def show_stats(sampler):
         extra = "".join(f"  {v:.0f}{unit}" for v, unit in ((g.get("temp"), "°C"), (g.get("power"), " W")) if v is not None)
         untested = "" if g.get("tested", True) else f"  [#e5c07b]({g['vendor']} backend, untested)[/]"
         t.add_row("[dim]gpu[/]", f"{g['name']}  {g['util']}%{extra}{untested}")
-        t.add_row("[dim]vram[/]", f"{g['used'] / 1024:.1f} / {g['total'] / 1024:.1f} GB  [dim](next turn → {route_label(sampler)})[/]")
+        nxt = route_label(sampler, when_busy)
+        t.add_row("[dim]vram[/]", f"{g['used'] / 1024:.1f} / {g['total'] / 1024:.1f} GB  [dim](next turn → {nxt})[/]")
     for m in s.get("models") or []:
         on_gpu = m.get("size_vram", 0) / max(m.get("size", 1), 1) * 100
         t.add_row("[dim]loaded[/]", f"{short(m['name'])}  {m.get('size', 0) / 2**30:.1f} GB  [dim]{on_gpu:.0f}% on GPU[/]")
@@ -299,12 +307,18 @@ def command(line, eng, last, sampler):
         eng.reviewer = arg
         save_state(eng)
         console.print(f"[dim]  reviewer → {arg}[/]")
+    elif cmd == "/busy" and arg in ARGS["/busy"]:
+        eng.when_busy = arg
+        save_state(eng)
+        console.print(f"[dim]  when the GPU is busy → {arg}[/]")
+    elif cmd == "/busy":
+        console.print(f"[dim]  when the GPU is busy: {eng.when_busy} · /busy light | cloud | skip | main[/]")
     elif cmd == "/worker" and arg in ARGS["/worker"]:
         CONFIG["default_worker"] = arg
         save_state(eng)
         console.print(f"[dim]  worker → {arg}[/]")
     elif cmd == "/stats":
-        show_stats(sampler)
+        show_stats(sampler, eng.when_busy)
     elif cmd == "/quota":
         if arg == "reset":
             eng.quota.reset()
@@ -371,6 +385,7 @@ def main(argv=None):
     eng = Engine(workdir, review=st.get("review_mode"), on_event=on_event)
     eng.reviewer = st.get("reviewer", eng.reviewer)
     eng.local_only = st.get("uncensored", False)
+    eng.when_busy = st.get("when_busy", eng.when_busy)
     CONFIG["default_worker"] = st.get("worker", CONFIG["default_worker"])
     sampler = Sampler()
 
@@ -423,6 +438,10 @@ def main(argv=None):
         except KeyboardInterrupt:
             status = None
             console.print("[dim]  interrupted[/]")
+        except engine.GpuSkipped as e:
+            status = None
+            console.print(f"  [#e5c07b]⚠ {e}[/]")
+            console.print("  [dim]/busy light, cloud or main to answer anyway[/]")
         except engine.GpuStall as e:
             status = None
             console.print(f"  [#e5c07b]⚠ {e}[/]\n  [dim]close the game, or turn /uncensored off so a subscription can take the turn[/]")

@@ -22,7 +22,7 @@ def reply(content="", calls=None):
 
 # --- never paid APIs ---------------------------------------------------------------
 
-def test_child_env_strips_paid_api_keys(monkeypatch):
+def test_child_env_strips_paid_api_keys_by_default(monkeypatch):
     for key in engine.PAID_ENV:
         monkeypatch.setenv(key, "secret")
     monkeypatch.setenv("PATH_LIKE_THING", "kept")

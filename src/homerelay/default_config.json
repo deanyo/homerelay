@@ -1,5 +1,6 @@
 {
   "ollama_url": "http://127.0.0.1:11434",
+  "allow_paid_api": false,
   "orchestrator": {"model": "qwen3:14b", "num_ctx": 16384, "think": false, "vram_mib": 11200},
   "orchestrator_light": {"model": "qwen3:8b", "num_ctx": 12288, "think": false, "vram_mib": 7400},
   "thinker": {"model": null, "num_ctx": 8192, "think": "high", "vram_mib": 13500},
@@ -9,7 +10,7 @@
   "review_mode": "auto",
   "reviewer": "claude",
   "default_workdir": null,
-  "gpu": {"headroom_mib": 600, "keep_alive": "5m", "keep_alive_busy": "30s", "busy_util_pct": 70},
+  "gpu": {"headroom_mib": 600, "keep_alive": "5m", "keep_alive_busy": "30s", "busy_util_pct": 70, "when_busy": "light"},
   "watchdog": {"first_token_s": 150, "warmup_tokens": 24, "min_tps": 3},
   "quota_cooldown_min": 60,
   "history_turns": 6,

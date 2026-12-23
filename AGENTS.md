@@ -4,7 +4,7 @@ To install homerelay for a user, follow [SETUP.md](SETUP.md). This file is for c
 
 ## Rules
 
-1. Never introduce paid API usage. Cloud calls go only through the `claude` and `codex` CLIs on subscription logins. Keep `child_env()` stripping `PAID_ENV`, keep `forced_login_method="chatgpt"` for Codex, and never pass `--bare` to `claude` (it switches auth to API keys).
+1. Paid API use is opt-in only (`allow_paid_api`, default `false`). With it off, cloud calls go only through the `claude` and `codex` CLIs on subscription logins: keep `child_env()` stripping `PAID_ENV`, keep `forced_login_method="chatgpt"` for Codex, and never pass `--bare` to `claude` (it switches auth to API keys). Never turn it on for a user who hasn't asked.
 2. Anything that can hang (local generation, the CLIs, GPU tools) needs a timeout and a fallback. A busy GPU or a used-up subscription happens all the time, so treat it as a normal case.
 3. No personal paths or model choices in shipped defaults. User-specific values belong in the user's `config.json`.
 4. Don't claim hardware support you haven't seen. A new GPU backend starts with `tested=False`, and docs/hardware.md says what has and hasn't been tested.

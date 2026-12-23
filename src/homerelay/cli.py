@@ -26,6 +26,7 @@ def main(argv=None):
     ask.add_argument("--reviewer", choices=["claude", "codex", "both"])
     ask.add_argument("--cd", default=os.getcwd(), help="folder workers and reviewers may read")
     ask.add_argument("--local", action="store_true", help="uncensored mode: local models only")
+    ask.add_argument("--when-busy", choices=["light", "cloud", "skip", "main"], help="what to do if the GPU is busy")
     sub.add_parser("gateway", help="run the GPU-aware gateway")
     setup = sub.add_parser("setup", help="pick models for this hardware and pull them")
     setup.add_argument("--preset", choices=["standard", "uncensored"], default="standard")
@@ -53,6 +54,8 @@ def main(argv=None):
     from .engine import Engine, models_used
     eng = Engine(a.cd, a.review)
     eng.local_only = a.local
+    if a.when_busy:
+        eng.when_busy = a.when_busy
     if a.reviewer:
         eng.reviewer = a.reviewer
     r = eng.ask(a.task or sys.stdin.read())

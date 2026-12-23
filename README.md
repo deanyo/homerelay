@@ -37,9 +37,9 @@ homerelay            # starts the chat
 
 A model running in Ollama answers most turns. When it needs help, it can call a bigger local model for hard reasoning, or hand a job that needs to read your code to a cloud worker. In the session above, Claude Sonnet reads the code and the local model writes the answer.
 
-### Your subscriptions, no API keys
+### Your subscriptions, not API keys
 
-Cloud work goes through the `claude` and `codex` command-line tools you're already logged into. homerelay removes `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar variables before running them, and forces Codex to use its ChatGPT login. If one subscription hits its limit, homerelay skips it for an hour and uses the other one. If both run out, it falls back to the local model and tells you.
+Cloud work goes through the `claude` and `codex` command-line tools you're already logged into. homerelay removes `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar variables before running them, and forces Codex to use its ChatGPT login. If you'd rather use API keys, set `allow_paid_api` to `true` and they're passed through instead. If one subscription hits its limit, homerelay skips it for an hour and uses the other one. If both run out, it falls back to the local model and tells you.
 
 ### Reviews when they matter
 
@@ -48,6 +48,8 @@ The local model can ask Claude Opus or Codex to check a draft before you see it.
 ### Built for a gaming GPU
 
 homerelay is tuned for the kind of card most people already have, with 8 to 16 GB of memory, where the same GPU is also used for games. Before each turn it checks free GPU memory. With a game running, it switches to a smaller model, or sends the turn to a subscription if nothing fits. It also notices when generation slows to a crawl, which happens when Windows moves model weights out of GPU memory, and moves the turn elsewhere.
+
+You choose what happens when the GPU is busy with `/busy` (or `gpu.when_busy` in the config): `light` uses the smaller model, `cloud` sends the turn to a subscription, `skip` doesn't answer at all, for when you'd rather wait than get a weaker answer, and `main` uses the main model anyway, slowly.
 
 ### Uncensored mode
 

@@ -140,8 +140,14 @@ def checks():
                                                        "not logged in with ChatGPT: run `codex login`")
 
     paid = [k for k in PAID_ENV if os.environ.get(k)]
-    yield ("warn" if paid else "ok"), "paid APIs", (f"{', '.join(paid)} set; homerelay strips them from every call"
-                                                     if paid else "no API keys in the environment")
+    if cfg.get("allow_paid_api"):
+        yield "warn", "paid APIs", ("allowed (allow_paid_api is on): " + (
+            f"{', '.join(paid)} will be passed to claude/codex and usage may be billed" if paid
+            else "no API keys set, so your subscriptions are used"))
+    elif paid:
+        yield "warn", "paid APIs", f"{', '.join(paid)} set; homerelay strips them from every call"
+    else:
+        yield "ok", "paid APIs", "off, and no API keys in the environment"
 
     gw = cfg["gateway"]
     try:

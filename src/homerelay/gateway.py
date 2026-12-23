@@ -51,8 +51,13 @@ def route(requested):
     busy = g is not None and g["util"] >= CONFIG["gpu"]["busy_util_pct"]
     keep = CONFIG["gpu"]["keep_alive_busy"] if busy else CONFIG["gpu"]["keep_alive"]
     tiers = [t for t in ("orchestrator", "orchestrator_light") if requested in ALIASES or requested == CONFIG[t]["model"]]
-    if not tiers:  # a model outside relay's tiers: pass through unchecked
+    if not tiers:  # a model outside homerelay's tiers: pass through unchecked
         return requested, keep
+    when_busy = CONFIG["gpu"].get("when_busy", "light")
+    if when_busy == "main" and requested in ALIASES:
+        return CONFIG["orchestrator"]["model"], keep
+    if when_busy in ("skip", "cloud") and not fits("orchestrator", g):
+        tiers = []  # the gateway can't reach the cloud itself; the caller does the job instead
     for t in tiers:
         model = CONFIG[t]["model"]
         if fits(t, g) and (t == "orchestrator" or installed(model)):

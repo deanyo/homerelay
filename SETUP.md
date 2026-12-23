@@ -10,7 +10,7 @@ Finish with `homerelay doctor` and report its output to the user.
 
 Ground rules:
 
-- Never configure paid API keys. Do not set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or similar for homerelay. It uses subscription logins only, and strips those variables from every call anyway.
+- Don't set up paid API keys unless the user asks for them. By default homerelay uses subscription logins and strips `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar from every call. If the user wants API billing, set `"allow_paid_api": true` in their config and tell them usage may be billed.
 - Do not put homerelay's config or venv inside a synced folder (OneDrive, Dropbox, iCloud).
 - Keep everything you install reversible, and tell the user what you installed.
 

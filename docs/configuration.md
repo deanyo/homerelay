@@ -43,6 +43,7 @@ Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `n
 | `reviewer` | `claude` | `claude`, `codex` or `both`. |
 | `review_mode` | `auto` | `auto` (the local model decides), `always` or `off`. |
 | `max_delegations` | `2` | Cloud worker calls allowed per turn. |
+| `allow_paid_api` | `false` | When `false`, API keys are removed before running `claude` and `codex`, and Codex is locked to its ChatGPT login. Set `true` to let them use API keys (which may be billed). |
 | `quota_cooldown_min` | `60` | How long a subscription that hit its limit is skipped. |
 
 ## GPU and watchdog
@@ -50,6 +51,7 @@ Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `n
 | Key | Default | |
 |---|---|---|
 | `gpu.headroom_mib` | `600` | Spare GPU memory to leave free on top of a tier's `vram_mib`. |
+| `gpu.when_busy` | `light` | What to do when the main model doesn't fit: `light` (smaller model), `cloud` (subscription model), `skip` (don't answer) or `main` (main model anyway, slowly). The chat's `/busy` command changes it for you. The gateway follows it too, answering with a 503 for `skip` and `cloud`. |
 | `gpu.busy_util_pct` | `70` | GPU load (from other programs) at which homerelay treats the GPU as busy. |
 | `gpu.keep_alive` | `5m` | How long Ollama keeps a model loaded after a turn. |
 | `gpu.keep_alive_busy` | `30s` | The same, while the GPU is busy, so a game gets its memory back sooner. |
