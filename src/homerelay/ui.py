@@ -163,7 +163,7 @@ def toolbar(eng, sampler):
                 vram = f"{g['used'] / 1024:.1f}/{g['total'] / 1024:.0f}G"
                 parts.append("gpu " + meter(f"{g['util']}%", g["util"], 70, 95)
                              + "  vram " + meter(vram, g["used"] / g["total"] * 100, 85, 95)
-                             + "  " + meter(f"{g['temp']:.0f}°C", g["temp"], 75, 83)
+                             + ("  " + meter(f"{g['temp']:.0f}°C", g["temp"], 75, 83) if g.get("temp") is not None else "")
                              + f"  <tb.dim>→</tb.dim> {route_label(sampler)}")
         return HTML(" " + "  <tb.dim>│</tb.dim>  ".join(parts) + " ")
     return render
@@ -205,7 +205,9 @@ def show_stats(sampler):
     t.add_row("[dim]ram[/]", f"{s['ram_used']:.1f} / {s['ram_total']:.1f} GB")
     g = s.get("gpu")
     if g:
-        t.add_row("[dim]gpu[/]", f"{g['name']}  {g['util']}%  {g['temp']:.0f}°C  {g['power']:.0f} W")
+        extra = "".join(f"  {v:.0f}{unit}" for v, unit in ((g.get("temp"), "°C"), (g.get("power"), " W")) if v is not None)
+        untested = "" if g.get("tested", True) else f"  [#e5c07b]({g['vendor']} backend, untested)[/]"
+        t.add_row("[dim]gpu[/]", f"{g['name']}  {g['util']}%{extra}{untested}")
         t.add_row("[dim]vram[/]", f"{g['used'] / 1024:.1f} / {g['total'] / 1024:.1f} GB  [dim](next turn → {route_label(sampler)})[/]")
     for m in s.get("models") or []:
         on_gpu = m.get("size_vram", 0) / max(m.get("size", 1), 1) * 100

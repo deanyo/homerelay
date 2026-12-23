@@ -24,6 +24,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import gpu
 from .config import CONFIG, LOGS
 
 QUOTA_FILE = LOGS / "quota.json"
@@ -157,13 +158,11 @@ def ollama_up():
 # --- GPU check --------------------------------------------------------------------
 
 def gpu_state():
-    """(free MiB counting VRAM our own loaded models hold, GPU util %), or None if unknown."""
-    try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free,utilization.gpu",
-                              "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5)
-        free, util = (int(x) for x in out.stdout.split("\n")[0].split(","))
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    """Free GPU memory (MiB), GPU load (%) and what our own loaded models hold, or None with no supported GPU."""
+    g = gpu.probe()
+    if g is None:
         return None
+    free, util = g["free"], g["util"]
     try:
         with urllib.request.urlopen(CONFIG["ollama_url"] + "/api/ps", timeout=2) as r:
             ours = {m["name"]: m.get("size_vram", 0) // 2**20 for m in json.load(r).get("models", [])}

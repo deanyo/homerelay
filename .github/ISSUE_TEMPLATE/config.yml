@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Hardware support status
+    url: https://github.com/deanyo/homerelay/blob/main/docs/hardware.md
+    about: What has been tested so far, and how to test on your machine.

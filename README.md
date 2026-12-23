@@ -9,7 +9,7 @@ A local LLM chat for the GPU in your gaming PC. It hands the hard parts to Claud
 [![CI](https://github.com/deanyo/homerelay/actions/workflows/ci.yml/badge.svg)](https://github.com/deanyo/homerelay/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6b7280)](#faq)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6b7280)](#hardware)
 
 <img src="docs/chat.svg" alt="A homerelay chat session" width="100%">
 
@@ -79,6 +79,12 @@ No model files are included. `homerelay setup` picks a set for your hardware:
 
 With 16 GB of GPU memory and 30 GB of RAM it also adds a larger thinker model. You can use any model Ollama runs, including GGUFs from Hugging Face (`hf.co/<user>/<repo>:<quant>`). Settings are covered in [docs/configuration.md](docs/configuration.md).
 
+## Hardware
+
+You'll want at least an 8 GB graphics card and 16 GB of RAM. A 12 to 16 GB card and 32 GB of RAM is the sweet spot. On an RTX 4080 Super the 14B model writes about 73 tokens a second, and the 8B manages about 39 with a game running at the same time. Without a GPU it still works, slowly. Local models handle summaries, drafts and everyday questions well; for hard reasoning they're well behind the cloud models, which is what the cloud workers are for.
+
+Only NVIDIA cards have been tested so far. AMD support is written but needs someone with an AMD card to try it, and Intel Arc and Apple Silicon need GPU readings added. If you have one of those, a [hardware report](https://github.com/deanyo/homerelay/issues/new?template=hardware.yml) is the most useful thing you can send. [docs/hardware.md](docs/hardware.md) has the full specs, measurements and support status.
+
 ## How it compares
 
 | | homerelay | [Orca](https://github.com/stablyai/orca) | [Aider](https://github.com/Aider-AI/aider) | [Open WebUI](https://github.com/open-webui/open-webui) |
@@ -95,9 +101,9 @@ If you want something to write and commit code for you, Aider or Orca is the bet
 
 **Is using my subscription like this allowed?** homerelay runs the same `claude` and `codex` commands you'd type yourself. Check your providers' terms for how you plan to use it.
 
-**Do I need an NVIDIA GPU?** No. Without one, the GPU checks are skipped and the local model is always used. Small models run on CPU, slowly.
+**Do I need an NVIDIA GPU?** No. Any GPU Ollama supports will run the models. homerelay just can't read the memory and load of non-NVIDIA cards yet, so it skips the checks that switch models when a game is running. Without a GPU, small models run on the CPU, slowly.
 
-**Which platforms work?** Windows gets the most use. macOS and Linux work, and CI tests all three.
+**Which platforms work?** Windows, macOS and Linux, all tested in CI. Windows gets the most real use. On a Mac with Apple Silicon, the shared memory means a 32 GB or larger Mac can run bigger models than most graphics cards, just more slowly.
 
 **Does anything leave my machine?** Only what goes to Claude or Codex when they're called, which is shown in the chat. Cloud workers can read files in the current folder, so don't point homerelay at folders holding secrets. In `/uncensored` mode nothing leaves.
 

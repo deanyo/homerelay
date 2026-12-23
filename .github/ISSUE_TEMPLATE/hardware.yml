@@ -1,0 +1,33 @@
+name: Hardware report
+description: Tell us how homerelay runs on your GPU, especially anything not yet marked tested in docs/hardware.md
+labels: [hardware]
+body:
+  - type: input
+    id: hardware
+    attributes:
+      label: GPU, RAM and OS
+      placeholder: Radeon RX 7900 XTX 24 GB, 64 GB RAM, Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did it work?
+      options:
+        - Yes, everything worked
+        - Partly (details below)
+        - No
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `homerelay doctor --json`
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Speed you saw, what happened with a game running, anything that broke.

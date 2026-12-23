@@ -11,8 +11,8 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `homerelay doctor`
-      render: text
+      label: Output of `homerelay doctor --json`
+      render: json
     validations:
       required: true
   - type: input

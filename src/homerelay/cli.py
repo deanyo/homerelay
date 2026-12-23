@@ -31,7 +31,8 @@ def main(argv=None):
     setup.add_argument("--preset", choices=["standard", "uncensored"], default="standard")
     setup.add_argument("--yes", action="store_true", help="don't ask for confirmation")
     setup.add_argument("--no-pull", action="store_true", help="write config only")
-    sub.add_parser("doctor", help="check that everything works")
+    doc = sub.add_parser("doctor", help="check that everything works")
+    doc.add_argument("--json", action="store_true", help="machine-readable output, for agents and bug reports")
     a = ap.parse_args(argv)
     if sys.stdout:  # None under pythonw (hidden autostart)
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
@@ -47,7 +48,7 @@ def main(argv=None):
         return run_setup(a.preset, yes=a.yes, pull_models=not a.no_pull)
     if a.cmd == "doctor":
         from .setup_wizard import doctor
-        return doctor()
+        return doctor(as_json=a.json)
 
     from .engine import Engine, models_used
     eng = Engine(a.cd, a.review)

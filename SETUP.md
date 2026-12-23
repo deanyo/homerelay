@@ -21,7 +21,7 @@ Ground rules:
 ```
 python --version            # needs 3.10+ (try python3 / py -3 if python is missing)
 ollama --version
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader   # optional, NVIDIA only
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader   # NVIDIA; on AMD/Linux try: rocm-smi --showmeminfo vram
 claude --version            # optional: Claude Code
 codex --version             # optional: Codex CLI
 ```

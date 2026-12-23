@@ -1,20 +1,18 @@
 """Background sampler for PC resources: CPU, RAM, GPU, VRAM and the models Ollama has loaded."""
 
 import json
-import subprocess
 import threading
 import time
 import urllib.request
 
 import psutil
 
+from . import gpu
 from .config import CONFIG
-
-GPU_FIELDS = "name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw"
 
 
 class Sampler:
-    """Samples every `interval` seconds on a daemon thread, so the UI never blocks on nvidia-smi."""
+    """Samples every `interval` seconds on a daemon thread, so the UI never blocks on a GPU tool."""
 
     def __init__(self, interval=2.0):
         self.interval = interval
@@ -33,16 +31,7 @@ class Sampler:
     def _sample(self):
         vm = psutil.virtual_memory()
         s = {"cpu": psutil.cpu_percent(interval=None), "ram_used": vm.used / 2**30,
-             "ram_total": vm.total / 2**30, "gpu": None, "models": []}
-        try:
-            out = subprocess.run(["nvidia-smi", f"--query-gpu={GPU_FIELDS}", "--format=csv,noheader,nounits"],
-                                 capture_output=True, text=True, timeout=5,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            name, util, used, total, temp, power = [x.strip() for x in out.stdout.split("\n")[0].split(",")]
-            s["gpu"] = {"name": name, "util": int(util), "used": int(used), "total": int(total),
-                        "free": int(total) - int(used), "temp": float(temp), "power": float(power)}
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            pass
+             "ram_total": vm.total / 2**30, "gpu": gpu.probe(), "models": []}
         try:
             with urllib.request.urlopen(CONFIG["ollama_url"] + "/api/ps", timeout=2) as r:
                 s["models"] = json.load(r).get("models", [])

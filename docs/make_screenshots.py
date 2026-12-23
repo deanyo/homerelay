@@ -26,7 +26,7 @@ ACCENT = ui.ACCENT
 
 
 class Demo:
-    workdir = "~/code/dungeon-idle"
+    workdir = "~/code/weather-station"
     local_only = False
 
 
@@ -50,7 +50,7 @@ def toolbar(c, uncensored=False, gpu="gpu 97%  vram 14.6/16G  71°C  → cloud")
     left = (" UNCENSORED ", "bold #1c1c1c on #e06c75") if uncensored else ("review auto", f"bold {ACCENT}")
     parts = [left] if uncensored else [left, ("·claude", "#5c5c5c"), ("  │  ", "#5c5c5c"),
                                        ("claude codex", "#98c379")]
-    c.print(Text.assemble(" ", *parts, ("  │  ", "#5c5c5c"), ("dungeon-idle", "#8a8a8a"), ("  │  ", "#5c5c5c"),
+    c.print(Text.assemble(" ", *parts, ("  │  ", "#5c5c5c"), ("weather-station", "#8a8a8a"), ("  │  ", "#5c5c5c"),
                           ("cpu 18%  ram 21/32G", "#8a8a8a"), ("  │  ", "#5c5c5c"), (gpu, "#8a8a8a"), " ",
                           style="on #1c1c1c"))
 
@@ -58,21 +58,20 @@ def toolbar(c, uncensored=False, gpu="gpu 97%  vram 14.6/16G  71°C  → cloud")
 def chat():
     c = console()
     ui.banner(Demo)
-    prompt(c, "Where is the save file written, and what happens on load if the JSON is corrupt? Cite file:line.")
+    prompt(c, "Why do the overnight temperature readings come out an hour off after midnight? Cite file:line.")
     c.rule(style="#2a2a2a")
     c.print("  [#e5c07b]⚠ GPU busy (3.1 GB VRAM free); using the light model[/]")
     ui.show_result({
         "answer": (
-            "The save is written to `user://save.json` by **`scripts/save_state.gd:307`**, via a temp file "
-            "and an atomic rename.\n\n"
-            "On a corrupt load (`save_state.gd:754`):\n\n"
-            "1. The bad file is quarantined as `save.json.corrupted-<ts>`.\n"
-            "2. `.bak`, `.bak.2` and `.bak.3` are tried newest-first; future-schema files are skipped.\n"
-            "3. If nothing loads, a placeholder character is returned and **saving it is refused** "
-            "(`save_state.gd:581`), so a bad load can't overwrite your real progress."),
-        "reviews": {"claude:claude-opus": "VERDICT: REVISE\n\n1. Missing the actual save path.\n"
-                                          "2. Claims quarantined files are kept forever; retention cleanup "
-                                          "deletes them (`save_state.gd:667`)."},
+            "Readings are stamped in local time but grouped by UTC hour. **`logger/sample.py:42`** calls "
+            "`datetime.now()`, while the hourly rollup in **`stats/rollup.py:118`** groups by `utcnow()`.\n\n"
+            "Samples taken just after midnight local time land in the previous UTC hour. To fix it:\n\n"
+            "1. Use `datetime.now(timezone.utc)` in `sample.py:42` and store UTC everywhere.\n"
+            "2. Convert to local time only when drawing the dashboard (`web/charts.py:77`).\n"
+            "3. Restart the logger afterwards: `rollup.py:131` caches the first bucket."),
+        "reviews": {"claude:claude-opus": "VERDICT: REVISE\n\n1. The offset isn't always an hour; it changes with "
+                                          "daylight saving.\n2. Misses the cached first bucket in `rollup.py:131`, "
+                                          "so the fix doesn't apply until a restart."},
         "revised": True, "seconds": 41.8,
         "trace": [{"step": "orchestrator", "model": "qwen3:8b", "s": 3.1},
                   {"step": "worker", "model": "claude-sonnet", "s": 21.2},

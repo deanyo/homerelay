@@ -13,8 +13,8 @@ import urllib.request
 
 import psutil
 
-from . import config
-from .engine import PAID_ENV, gpu_state, installed, ollama_up
+from . import __version__, config, gpu
+from .engine import PAID_ENV, installed, ollama_up
 
 # (min VRAM GB, orchestrator, light, thinker or None). The thinker is also gated on system RAM below.
 PRESETS = {
@@ -36,15 +36,9 @@ THINKER_MIN_RAM_GB = 30  # MoE thinkers spill experts into system RAM
 
 
 def hardware():
-    """Total VRAM (GB, 0 if no NVIDIA GPU) and system RAM (GB)."""
-    vram = 0.0
-    try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5)
-        vram = int(out.stdout.split("\n")[0]) / 1024
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        pass
-    return vram, psutil.virtual_memory().total / 2**30
+    """Total GPU memory (GB, 0 without a supported GPU) and system RAM (GB)."""
+    g = gpu.probe()
+    return (g["total"] / 1024 if g else 0.0), psutil.virtual_memory().total / 2**30
 
 
 def choose(preset, vram, ram):
@@ -114,9 +108,14 @@ def checks():
             have = installed(model)
             yield ("ok" if have else "fail"), tier, model + ("" if have else f" missing: ollama pull {model}")
 
-    g = gpu_state()
-    yield ("ok" if g else "warn"), "gpu", (f"{g['free'] / 1024:.1f} GB VRAM free" if g else
-                                          "nvidia-smi not found: GPU-aware routing off, local models always used")
+    g = gpu.probe()
+    if g is None:
+        yield "warn", "gpu", "no supported GPU tool found: GPU checks off, local models always used (docs/hardware.md)"
+    elif not g["tested"]:
+        yield "warn", "gpu", (f"{g['name']}, {g['free'] / 1024:.1f} GB free, via the {g['vendor']} backend, which hasn't "
+                              "been tested yet. Please report how it goes: docs/hardware.md")
+    else:
+        yield "ok", "gpu", f"{g['name']}, {g['free'] / 1024:.1f} GB free"
 
     claude = shutil.which("claude")
     if not claude:
@@ -152,7 +151,11 @@ def checks():
         yield "warn", "gateway", "not running (optional: `homerelay gateway` for Claude Code offload)"
 
 
-def doctor():
+def doctor(as_json=False):
+    if as_json:
+        results = [{"status": s, "check": n, "detail": d} for s, n, d in checks()]
+        print(json.dumps({"homerelay": __version__, "gpu": gpu.probe(), "checks": results}, indent=1))
+        return 1 if any(r["status"] == "fail" for r in results) else 0
     marks = {"ok": "\033[32m✓\033[0m", "warn": "\033[33m!\033[0m", "fail": "\033[31m✗\033[0m"}
     failed = 0
     for status, name, detail in checks():
