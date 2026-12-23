@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Source for docs/social.png, the link preview card (1280x640). Render with:
+     msedge --headless --disable-gpu --hide-scrollbars --window-size=1280,640 --screenshot=docs/social.png docs/social.html -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: 1280px; height: 640px; background: #1b1b1a; overflow: hidden; }
+  body { display: flex; flex-direction: column; justify-content: center; padding: 0 110px; box-sizing: border-box;
+         font-family: "Segoe UI", system-ui, sans-serif; color: #ece9e2; }
+  .top { display: flex; align-items: center; gap: 44px; }
+  svg { width: 190px; height: 182px; flex: none; }
+  h1 { font-size: 132px; font-weight: 600; letter-spacing: -3px; margin: 0; line-height: 1; }
+  p { font-size: 40px; line-height: 1.35; margin: 46px 0 0; color: #cfcac0; max-width: 1000px; }
+  .term { margin-top: 44px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 27px; color: #8a8a8a;
+          border-left: 6px solid #d97757; padding: 6px 0 6px 26px; }
+  .term b { color: #d97757; font-weight: normal; }
+  .term span { color: #cfcac0; }
+</style></head><body>
+  <div class="top">
+    <svg viewBox="10 12 100 96" aria-hidden="true">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
+        <path d="M18 56 L60 20 L102 56 V100 H18 Z" stroke="#d97757"/>
+        <polyline points="40,59 52,71 40,83" stroke="#d97757"/>
+        <line x1="61" y1="83" x2="81" y2="83" stroke="#8a8a8a"/>
+      </g>
+    </svg>
+    <h1>homerig</h1>
+  </div>
+  <p>Lend your gaming PC's GPU to Claude Code on your laptop. It steps aside when you start a game.</p>
+  <div class="term"><b>$</b> homerig status<br><span>Gaming (Wow.exe): staying off the GPU.</span></div>
+</body></html>

@@ -249,14 +249,27 @@ def where():
     return f"the GPU machine at {url}" if url else "this computer"
 
 
+def headline(health):
+    """The answer to "will it take work right now?" in one line."""
+    state, games = health.get("state"), ", ".join(health.get("games") or [])
+    model = (health.get("route") or "").split("/")[-1]
+    if state == "paused":
+        return "Paused: not taking work. `homerig resume` to start again."
+    if state == "gaming":
+        return f"Gaming ({games or 'just closed'}): " + (f"taking light work on {model}." if model else "staying off the GPU.")
+    if not model:
+        return f"Not taking work: {(health.get('reason') or 'unknown').removesuffix(' Do this task yourself.')}"
+    return f"Ready: work runs on {model}."
+
+
 def status():
     from .mcp_server import describe, request
     code, health = request("/health", timeout=8)
     if code != 200:
         print(f"Can't get the status of {where()}: {health if code == 0 else f'{code} {health}'}")
         return 1
-    print(f"homerig {health.get('version', '?')} on {where()}")
-    print("  " + describe(health))
+    print(headline(health))
+    print(f"  homerig {health.get('version', '?')} on {where()}. " + describe(health))
     code, s = request("/stats", timeout=8)
     if code == 200 and s.get("requests"):
         print(f"  So far: {s['requests']} requests, {s['ok']} done on the GPU, {s['refused_busy']} refused while "

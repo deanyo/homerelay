@@ -186,3 +186,13 @@ def test_answer_cut_by_max_tokens_is_partial(monkeypatch):
                                               "choices": [{"finish_reason": "length", "message": {"content": "half"}}]}))
     text = rpc("tools/call", {"name": "local_task", "arguments": {"task": "x"}})["result"]["content"][0]["text"]
     assert text.startswith("status: partial") and "max_tokens" in text
+
+
+@pytest.mark.parametrize("health,expected", [
+    ({"state": "gaming", "games": ["Wow.exe"], "route": None}, "Gaming (Wow.exe): staying off the GPU."),
+    ({"state": "gaming", "games": ["Wow.exe"], "route": "qwen3:8b"}, "Gaming (Wow.exe): taking light work on qwen3:8b."),
+    ({"state": "idle", "games": [], "route": "huihui_ai/qwen3:14b"}, "Ready: work runs on qwen3:14b."),
+    ({"state": "paused", "route": None}, "Paused: not taking work. `homerig resume` to start again."),
+])
+def test_status_headline(health, expected):
+    assert remote.headline(health) == expected
