@@ -140,8 +140,8 @@ def route(requested):
 def flatten(content):
     """OpenAI content may be a list of parts; Ollama wants a string."""
     if isinstance(content, list):
-        return "".join(p.get("text", "") for p in content if isinstance(p, dict))
-    return content or ""
+        return "".join(p["text"] for p in content if isinstance(p, dict) and isinstance(p.get("text"), str))
+    return content if isinstance(content, str) else ""
 
 
 def ollama_stream(body, model, keep):
@@ -252,22 +252,65 @@ class Handler(BaseHTTPRequestHandler):
 
     def read_body(self):
         """The JSON request body as a dict, or None after sending a 4xx."""
-        try:
-            size = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            size = -1
-        if size < 0 or size > GW["max_request_mb"] * 2**20:
+        cap = GW["max_request_mb"] * 2**20
+        if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+            raw = self.read_chunked(cap)
+        else:
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                size = -1
+            raw = self.rfile.read(size) if 0 <= size <= cap else None
+        if raw is None:
             self.error(413, f"request body must be under {GW['max_request_mb']} MB", "invalid_request")
             return None
         try:
-            body = json.loads(self.rfile.read(size) or b"{}")
+            body = json.loads(raw or b"{}")
         except ValueError:
             self.error(400, "request body isn't valid JSON", "invalid_request")
             return None
-        if not isinstance(body, dict) or not isinstance(body.get("messages", []), list):
-            self.error(400, "expected a JSON object with a messages list", "invalid_request")
+        problem = bad_request(body)
+        if problem:
+            self.error(400, problem, "invalid_request")
             return None
         return body
+
+    def read_chunked(self, cap):
+        """A Transfer-Encoding: chunked body, or None if it's malformed or bigger than cap."""
+        out = b""
+        while True:
+            try:
+                size = int(self.rfile.readline(64).split(b";")[0].strip(), 16)
+            except ValueError:
+                return None
+            if size < 0 or len(out) + size > cap:
+                return None
+            if size == 0:
+                while self.rfile.readline(1024).strip():  # trailer headers, up to the blank line
+                    pass
+                return out
+            out += self.rfile.read(size)
+            self.rfile.readline(8)
+
+    def handle_one_request(self):
+        # One malformed request must not drop the connection without an answer or kill anything else.
+        self.replied = False
+        try:
+            super().handle_one_request()
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
+        except Exception as e:  # noqa: BLE001
+            log({"outcome": "error", "reason": f"{type(e).__name__}: {e}"[:300], "path": getattr(self, "path", "")})
+            self.close_connection = True
+            if not self.replied:
+                try:
+                    self.send_json(500, {"error": f"homerig hit an internal error: {type(e).__name__}"})
+                except OSError:
+                    pass
+
+    def send_response(self, *args, **kwargs):
+        self.replied = True
+        super().send_response(*args, **kwargs)
 
     def do_GET(self):
         if not self.authorised():
@@ -521,6 +564,33 @@ class Handler(BaseHTTPRequestHandler):
     def sse(self, obj):
         self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
         self.wfile.flush()
+
+
+def bad_request(body):
+    """Why a request body can't be used, or None. Catches wrong types before they turn into a crash further in."""
+    if not isinstance(body, dict):
+        return "expected a JSON object"
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf")  # noqa: E731
+    if "model" in body and body["model"] is not None and not isinstance(body["model"], str):
+        return "model must be a string"
+    messages = body.get("messages", [])
+    if not isinstance(messages, list) or not all(isinstance(m, dict) for m in messages):
+        return "messages must be a list of objects"
+    if any(not isinstance(m.get("content"), (str, list, type(None))) for m in messages):
+        return "message content must be a string or a list of parts"
+    for key in ("max_tokens", "max_completion_tokens"):
+        if body.get(key) is not None and not (isinstance(body[key], int) and not isinstance(body[key], bool)
+                                              and body[key] > 0):
+            return f"{key} must be a positive whole number"
+    for key in ("temperature", "top_p"):
+        if body.get(key) is not None and not number(body[key]):
+            return f"{key} must be a number"
+    if "minutes" in body and body["minutes"] is not None and not (number(body["minutes"])
+                                                                   and 0 < body["minutes"] <= 7 * 24 * 60):
+        return "minutes must be a number between 0 and 10080 (a week)"
+    if "options" in body and not isinstance(body["options"], (dict, type(None))):
+        return "options must be an object"
+    return None
 
 
 def host_part(value):

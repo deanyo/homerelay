@@ -217,3 +217,39 @@ def test_ollama_client_cannot_raise_the_context(server, monkeypatch):
     assert sent["options"]["num_ctx"] == tier["num_ctx"]
     post(server + "/api/chat", {"model": tier["model"], "options": {"num_ctx": 2048}, "messages": []})
     assert sent["options"]["num_ctx"] == 2048
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/api/chat", {"model": 5, "messages": []}),
+    ("/api/generate", {"model": ["a"], "prompt": "x"}),
+    ("/v1/chat/completions", {"messages": [1, "x"]}),
+    ("/v1/chat/completions", {"messages": [{"role": "user", "content": {"a": 1}}]}),
+    ("/v1/chat/completions", {"messages": [{"role": "user", "content": "hi"}], "max_tokens": "lots"}),
+    ("/v1/chat/completions", {"messages": [{"role": "user", "content": "hi"}], "temperature": "hot"}),
+    ("/api/chat", {"model": "homerig", "options": [1], "messages": []}),
+    ("/pause", {"minutes": 1e308}),
+    ("/pause", {"minutes": "x"}),
+    ("/pause", {"minutes": -5}),
+])
+def test_malformed_requests_get_a_400(server, path, body):
+    # Found by fuzzing the live gateway: each of these used to crash the handler and drop the connection.
+    status, text = post(server + path, body)
+    assert status == 400 and "error" in json.loads(text)
+    assert not gateway.arbiter.paused()
+
+
+def test_chunked_body_is_read(server, monkeypatch):
+    monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 13000, "util": 5, "ours": {}})
+    # urllib sends the body chunk-encoded when this header is set, as streaming HTTP clients do.
+    status, text = raw(server + "/pause", "POST", {"Transfer-Encoding": "chunked"}, json.dumps({"minutes": 1}).encode())
+    assert status == 200 and json.loads(text)["paused"]
+    gateway.arbiter.resume()
+
+
+def test_unexpected_error_still_answers(server, monkeypatch):
+    def boom():
+        raise RuntimeError("boom")
+    monkeypatch.setattr(gateway, "summary", boom)
+    status, text = raw(server + "/stats")
+    assert status == 500 and "RuntimeError" in text
+    assert raw(server + "/")[0] == 200  # and the gateway keeps serving

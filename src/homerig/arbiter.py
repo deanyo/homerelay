@@ -54,7 +54,7 @@ def paused():
 
 
 def pause(minutes=None):
-    until = time.time() + minutes * 60 if minutes else None
+    until = time.time() + min(float(minutes), 7 * 24 * 60) * 60 if minutes and float(minutes) > 0 else None
     reason = "paused with `homerig pause`" + (time.strftime(" until %H:%M", time.localtime(until)) if until else "")
     HOME.mkdir(parents=True, exist_ok=True)
     PAUSE_FILE.write_text(json.dumps({"since": time.time(), "until": until, "reason": reason}), encoding="utf-8")

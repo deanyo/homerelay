@@ -408,5 +408,4 @@ def demo():
     print(f"\n  {row['model'].split('/')[-1]} read {row['prompt_tokens']:,} tokens and answered in {row['seconds']:.1f}s "
           f"(first token after {row['ttft']}s). Score {row['score']:.2f}.")
     print(f"  The log went from this computer to {url} and nowhere else; no cloud service saw it.")
-    print("  In Claude Code, the same call costs Claude a short tool call and this answer instead of the whole log.")
     return 0
