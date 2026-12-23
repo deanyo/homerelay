@@ -196,3 +196,15 @@ def test_answer_cut_by_max_tokens_is_partial(monkeypatch):
 ])
 def test_status_headline(health, expected):
     assert remote.headline(health) == expected
+
+
+@pytest.mark.parametrize("open_,expect,avoid", [
+    (True, "OLLAMA_HOST http", "can't send a token"),
+    (False, "can't send a token", "OLLAMA_HOST"),
+])
+def test_connect_shows_setup_for_other_apps(monkeypatch, capsys, open_, expect, avoid):
+    monkeypatch.setattr(remote, "open_to_ollama_apps", lambda base: open_)
+    remote.other_apps("http://box:11435", "tok123")
+    out = capsys.readouterr().out
+    assert expect.replace("OLLAMA_HOST http", "OLLAMA_HOST") in out and avoid not in out
+    assert "base URL http://box:11435/v1, model homerig, API key tok123" in out

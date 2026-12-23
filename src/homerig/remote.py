@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 import psutil
@@ -173,7 +174,8 @@ def share(host=None):
         return 1
     config.save_user({"gateway": {"share_host": ip}})
     tok = token()
-    print(f"Sharing the gateway on {ip}:{PORT}. Only requests with the token are accepted there.")
+    print(f"Sharing the gateway on {ip}:{PORT}. Your own devices on Tailscale get in without the token; "
+          "anything else needs it.")
     print(" ", autostart())
     if sys.platform == "win32" and not host:
         print(" ", windows_firewall())
@@ -181,7 +183,7 @@ def share(host=None):
     print("  Restarted the gateway with the new settings.\n")
     print("On the computer you use Claude Code on, install homerig and run:\n")
     print(f"    homerig connect http://{dns or ip}:{PORT} --token {tok}\n")
-    print("Keep the token private: anyone on your network with it can use your GPU.")
+    print("Keep the token private: anyone who can reach this PC and has it can use your GPU.")
     return 0
 
 
@@ -238,8 +240,37 @@ def connect(url=None, tok=None):
         return 1
     g = health.get("gpu")
     print(f"Connected to {target}: " + (f"{g['name']}, {g['free'] / 1024:.1f} GB free." if g else "GPU readings unavailable."))
+    print()
     register_with_claude()
+    print()
+    other_apps(normalise(url) if url else f"http://127.0.0.1:{PORT}", tok)
     return 0
+
+
+def open_to_ollama_apps(base):
+    """True if base answers Ollama's API without a token, which is all an Ollama app can send."""
+    try:
+        with urllib.request.urlopen(base + "/api/version", timeout=8) as r:
+            return r.status == 200
+    except (OSError, ValueError):
+        return False
+
+
+def other_apps(base, tok):
+    """How to point everything else on this computer at the GPU machine."""
+    print("Other apps on this computer can use it too.\n")
+    if open_to_ollama_apps(base):
+        shell = (f"setx OLLAMA_HOST {base}    (then open a new terminal)" if sys.platform == "win32" else
+                 f"export OLLAMA_HOST={base}    (add it to your shell profile to keep it)")
+        print("  Apps that talk to Ollama (the ollama command, Open WebUI, Continue, Zed):")
+        print(f"    {shell}")
+        print(f"    or enter {base} where the app asks for its Ollama address.\n")
+    else:
+        print("  Apps that talk to Ollama can't send a token, so they only work from your own devices on\n"
+              "  Tailscale. From here, use the OpenAI-compatible settings below.\n")
+    print("  Apps that take an OpenAI-compatible server (Aider, LibreChat, Open WebUI):")
+    print(f"    base URL {base}/v1, model homerig, API key {tok or 'anything'}")
+    print("    The homerig model picks whichever of your models fits on the GPU at that moment.")
 
 
 # --- status / pause / resume (work from either machine) ----------------------------
