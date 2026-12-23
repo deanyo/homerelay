@@ -33,4 +33,4 @@ ruff check .
 pytest
 ```
 
-CI runs both on Windows, macOS and Linux with Python 3.10 and 3.13.
+CI runs both on Windows and Linux with Python 3.10 and 3.13, and on macOS with 3.13.
