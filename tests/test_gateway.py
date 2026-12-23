@@ -84,7 +84,17 @@ def test_ollama_clients_see_an_ollama(server):
 
 def test_model_management_is_refused(server):
     status, body = post(server + "/api/pull", {"model": "llama3"})
+    assert status == 403 and "`ollama pull llama3` on that PC" in body
+    status, body = post(server + "/api/create", {"model": "x"})
     assert status == 403 and "on the PC" in body
+
+
+def test_homerig_is_a_model_ollama_apps_can_pick(monkeypatch):
+    main = gateway.CONFIG["orchestrator"]["model"]
+    tags = gateway.with_virtual_model({"models": [{"name": "other:1b"}, {"name": main, "size": 5}]})
+    assert [m["name"] for m in tags["models"]] == ["homerig", "other:1b", main]
+    assert tags["models"][0]["size"] == 5
+    assert gateway.with_virtual_model({"models": [{"name": "other:1b"}]})["models"] == [{"name": "other:1b"}]
 
 
 def test_ollama_api_chat_refused_while_gaming(server, monkeypatch):

@@ -2,14 +2,14 @@
 
 <div align="center">
 
-Your gaming PC's GPU, on call for Claude Code. Off the GPU when you play.
+Use the GPU in your gaming PC from your laptop, with Claude Code or any app that talks to Ollama. When you start a game, it gets out of the way.
 
 [![CI](https://github.com/deanyo/homerig/actions/workflows/ci.yml/badge.svg)](https://github.com/deanyo/homerig/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6b7280)](#hardware)
 
-<img src="docs/chat.svg" alt="A homerig chat session" width="100%">
+<img src="docs/laptop.svg" alt="A laptop connecting to a gaming PC, running a model on it, and being turned away while a game runs" width="100%">
 
 </div>
 
@@ -19,35 +19,54 @@ Paste this into Claude Code, Codex or Cursor and let it do the rest:
 
 > Set up homerig for me by following https://github.com/deanyo/homerig/blob/main/SETUP.md
 
-Or install it yourself. You need [Ollama](https://ollama.com) and Python 3.10 or newer.
+Or install it yourself. You need Python 3.10 or newer on both computers, [Ollama](https://ollama.com) on the gaming PC, and [Tailscale](https://tailscale.com) on both if you want to use it away from home.
+
+On the gaming PC:
 
 ```bash
 pip install git+https://github.com/deanyo/homerig
 homerig setup      # picks models for your GPU and RAM and downloads them
-homerig            # starts the chat
+homerig share      # starts the gateway at login and shares it with your other devices
 ```
 
-[Claude Code](https://claude.com/claude-code) and the [Codex CLI](https://github.com/openai/codex) are optional. Without them, homerig runs entirely on your machine. `homerig doctor` checks the whole setup.
+On your laptop:
+
+```bash
+pip install git+https://github.com/deanyo/homerig
+homerig connect gaming-pc     # the name or address `homerig share` printed
+```
+
+`connect` registers homerig with Claude Code if you have it, and prints the settings for everything else. If you only have the one computer, skip `share` and `connect` and run `homerig` for the chat. `homerig doctor` checks the whole setup.
 
 ## What it does
 
-### Claude Code can use your GPU
+### Your laptop's apps can use the PC's GPU
 
-Run `homerig gateway` on the PC with the graphics card and Claude Code gets a tool for sending work to it, such as reading through a long log or a pile of files. It works from a laptop too, over Tailscale or your home network. See [docs/gateway.md](docs/gateway.md).
+`homerig share` puts a gateway in front of Ollama on the gaming PC. It speaks Ollama's API and the OpenAI API, so the `ollama` command, Open WebUI, Continue, Zed, Aider and anything else you can point at an Ollama or OpenAI address will work with it. Ask for the model `homerig` and you get whichever of your models fits on the GPU at that moment, or name a model yourself.
 
-Whether that saves you anything is still being measured. In our tests so far, Claude usually reads small files itself, and that's the cheaper choice. [bench/README.md](bench/README.md) has the numbers, including the ones that don't flatter homerig.
+Your own devices on Tailscale get in without any setup. Anything else needs the token `homerig share` prints. [docs/gateway.md](docs/gateway.md) has the details.
 
 ### It gets out of the way when you game
 
-homerig watches for games, by process name and by install folder (Steam, Epic, Battle.net and so on). When one starts, it stops taking work, stops anything it's in the middle of, and unloads its models so the game gets the memory back. It picks up again 30 seconds after the game closes. `homerig status` tells you what it's doing, and `homerig pause` stops it until you run `homerig resume`.
+homerig watches for games, by process name and by install folder (Steam, Epic, Battle.net and so on). When one starts, it stops taking work, stops anything it's in the middle of, and unloads its models so the game gets the memory back. Apps get a clear error saying a game is running. It picks up again 30 seconds after the game closes. `homerig status` tells you what it's doing from either computer, and `homerig pause` stops it until you run `homerig resume`.
 
 If you'd rather it kept working at a lower level while you play, set `gpu.policy` to `balanced`, which drops to a smaller model, or `performance`, which only looks at free GPU memory.
 
-### A chat of its own
+### It's safe to leave running
 
-`homerig` on its own opens a terminal chat. A model in Ollama answers, and for a harder question it can ask a bigger local model, or send a job that needs to read your code to Claude Code or Codex. In the session above, Claude Sonnet reads the code and the local model writes the answer.
+Sharing Ollama directly, with `OLLAMA_HOST=0.0.0.0`, lets anyone who can reach the PC use it, pull models onto its disk, and keep a model loaded for as long as they like. Through homerig, only your own devices or someone with the token get in. Models can't be pulled, copied or deleted through it. homerig decides how long a model stays loaded and how big its context window is, so an app can't hold on to memory a game needs. Web pages open in a browser on the PC can't reach it either, which matters because local Ollama servers have been attacked that way before.
+
+### Claude Code gets a tool for it
+
+`homerig connect` gives Claude Code a tool for sending work to the GPU, such as reading through a long log. Whether that saves you anything is another matter. In our tests Claude rarely chose to use it, and when told to, it usually read the files again itself afterwards, so it saved no tokens. [bench/README.md](bench/README.md) has the numbers.
+
+### A chat on the PC itself
+
+Run `homerig` on the gaming PC for a terminal chat. A model in Ollama answers, and for a harder question it can ask a bigger local model, or send a job that needs to read your code to Claude Code or Codex. In the session below, Claude Sonnet reads the code and the local model writes the answer.
 
 The local model can also ask Claude Opus or Codex to check its draft before you see it. It's meant to do that for code and claims about your project and skip it for small talk, so most turns don't use your subscription. `/review` checks any answer on demand.
+
+<img src="docs/chat.svg" alt="A homerig chat session" width="100%">
 
 ### It uses your subscriptions
 
@@ -87,15 +106,15 @@ Only NVIDIA cards have been tested so far. AMD support is written but needs some
 
 ## How it compares
 
-| | homerig | [houtini-lm](https://github.com/houtini-ai/lm) | [Ollama's Claude Code setup](https://docs.ollama.com/integrations/claude-code) | [Aider](https://github.com/Aider-AI/aider) |
+| | homerig | Ollama shared with `OLLAMA_HOST=0.0.0.0` | [houtini-lm](https://github.com/houtini-ai/lm) | [Ollama's Claude Code setup](https://docs.ollama.com/integrations/claude-code) |
 |---|---|---|---|---|
-| What it is | A GPU gateway and MCP tool for Claude Code, plus a terminal chat | An MCP tool that sends tasks from Claude Code to another model | Claude Code running on a local model instead of Claude | A terminal pair programmer that edits your code |
-| Who does the thinking | Claude, with some jobs sent to your GPU | Claude, with some jobs sent to the other model | The local model | The model you configure |
+| What it is | A gateway in front of Ollama, a Claude Code tool, and a terminal chat | Ollama listening on your network | A Claude Code tool that sends tasks to another model | Claude Code running on a local model instead of Claude |
+| Who can use it | Your own Tailscale devices, or anyone with the token | Anyone who can reach the PC | Whoever can reach the model server it points at | Whoever can reach the Ollama it points at |
+| Can pull and delete models remotely | No | Yes | Depends on the server | Yes |
 | Notices games | Yes | No | No | No |
-| Works from another computer | Yes, with `homerig share` and `homerig connect` | Yes, by pointing it at the other machine's address | Yes, by pointing it at the other machine's address | Yes, with API keys |
-| Edits files | No | No | Yes | Yes, and commits |
+| Works with Ollama and OpenAI apps | Yes | Yes | No, Claude Code only | No, Claude Code only |
 
-houtini-lm supports far more backends and models than homerig and has a polished set of tools. If you don't game on the machine with the GPU, it may suit you better. If you want something to write and commit code for you, use Aider.
+If you don't game on the PC and only need Claude Code to reach another model, houtini-lm supports far more backends and has a polished set of tools. If you want a local model to write and commit code, [Aider](https://github.com/Aider-AI/aider) can use homerig through its OpenAI address.
 
 ## FAQ
 

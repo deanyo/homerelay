@@ -27,7 +27,7 @@ ACCENT = ui.ACCENT
 
 
 class Demo:
-    workdir = "~/code/weather-station"
+    workdir = "~/code/shop-api"
     local_only = False
 
 
@@ -60,28 +60,74 @@ def toolbar(c, uncensored=False, gpu="gpu 97%  vram 14.6/16G  71°C  → cloud")
     left = (" UNCENSORED ", "bold #1c1c1c on #e06c75") if uncensored else ("review auto", f"bold {ACCENT}")
     parts = [left] if uncensored else [left, ("·claude", "#5c5c5c"), ("  │  ", "#5c5c5c"),
                                        ("claude codex", "#98c379")]
-    c.print(Text.assemble(" ", *parts, ("  │  ", "#5c5c5c"), ("weather-station", "#8a8a8a"), ("  │  ", "#5c5c5c"),
+    c.print(Text.assemble(" ", *parts, ("  │  ", "#5c5c5c"), ("shop-api", "#8a8a8a"), ("  │  ", "#5c5c5c"),
                           ("cpu 18%  ram 21/32G", "#8a8a8a"), ("  │  ", "#5c5c5c"), (gpu, "#8a8a8a"), " ",
                           style="on #1c1c1c"))
+
+
+def laptop():
+    """The README's first image: a laptop using the gaming PC's GPU, then the PC stepping aside for a game."""
+    c = console()
+    sh = lambda cmd: c.print(Text.assemble(("~ $ ", "#8a8a8a"), (cmd, "bold #ece9e2")))  # noqa: E731
+    base = "http://gaming-pc:11435"
+    sh("homerig connect gaming-pc")
+    c.print(f"Connected to {base}: NVIDIA GeForce RTX 4080 SUPER, 14.5 GB free.\n")
+    c.print("Registered. Start a new Claude Code session and ask it to use homerig.\n")
+    c.print("Other apps on this computer can use it too.\n")
+    c.print("  Apps that talk to Ollama (the ollama command, Open WebUI, Continue, Zed):")
+    c.print(f"    [{ACCENT}]export OLLAMA_HOST={base}[/]    [dim](add it to your shell profile to keep it)[/]\n")
+    c.print("  Apps that take an OpenAI-compatible server (Aider, LibreChat, Open WebUI):")
+    c.print(f"    base URL [{ACCENT}]{base}/v1[/], model homerig, API key anything\n")
+    # A real answer from qwen3 14B through the gateway (2026-12-23), asked exactly as shown.
+    sh("ollama run homerig --think=false 'Why does ^(a+)+$ hang on aaaaaaaaaaaaaaaaaaaaaab? Two sentences.'")
+    c.print("The regex `^(a+)+$` hangs on `aaaaaaaaaaaaaaaaaaaaab` because it tries to match the entire string with "
+            "multiple repetitions of `a+`, leading to excessive backtracking. The presence of `b` at the end causes the "
+            "engine to repeatedly adjust the number of `a`s matched, resulting in a significant slowdown.\n",
+            markup=False, highlight=False)
+    c.print("[dim]  ... you start a game on the PC ...[/]\n")
+    why = "a game is running (Cyberpunk2077.exe), so homerig is staying off the GPU"
+    sh("ollama run homerig --think=false 'Write a regex for one or more a that cannot backtrack.'")
+    c.print(f"[#e06c75]Error: 503 Service Unavailable: {why}[/]")
+    sh("homerig status")
+    # The real status command, fed what the gateway reports while the game runs.
+    import contextlib
+    import io
+
+    from homerig import config, mcp_server, remote
+    config.CONFIG["remote"] = {"url": base, "token": None}
+    replies = {"/health": {"version": "0.1.0", "state": "gaming", "games": ["Cyberpunk2077.exe"], "policy": "gaming_first",
+                           "route": None, "reason": why,
+                           "gpu": {"name": "NVIDIA GeForce RTX 4080 SUPER", "free": 6350, "total": 16376, "util": 97}},
+               "/stats": {"requests": 0}}
+    mcp_server.request = lambda path, body=None, timeout=10: (200, replies[path])
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        remote.status()
+    first, rest = out.getvalue().split("\n", 1)
+    c.print(first, style=ACCENT, markup=False, highlight=False)
+    c.print(rest.rstrip(), markup=False, highlight=False)
+    c.save_svg(str(OUT / "laptop.svg"), title="homerig on a laptop")
+    sized(OUT / "laptop.svg")
 
 
 def chat():
     c = console()
     ui.banner(Demo)
-    prompt(c, "Why do the overnight temperature readings come out an hour off after midnight? Cite file:line.")
+    prompt(c, "Users get a 500 instead of the login page when their session expires. Why? Cite file:line.")
     c.rule(style="#2a2a2a")
     c.print("  [#e5c07b]⚠ GPU busy (3.1 GB VRAM free); using the light model[/]")
     ui.show_result({
         "answer": (
-            "Readings are stamped in local time but grouped by UTC hour. **`logger/sample.py:42`** calls "
-            "`datetime.now()`, while the hourly rollup in **`stats/rollup.py:118`** groups by `utcnow()`.\n\n"
-            "Samples taken just after midnight local time land in the previous UTC hour. To fix it:\n\n"
-            "1. Use `datetime.now(timezone.utc)` in `sample.py:42` and store UTC everywhere.\n"
-            "2. Convert to local time only when drawing the dashboard (`web/charts.py:77`).\n"
-            "3. Restart the logger afterwards: `rollup.py:131` caches the first bucket."),
-        "reviews": {"claude:claude-opus": "VERDICT: REVISE\n\n1. The offset isn't always an hour; it changes with "
-                                          "daylight saving.\n2. Misses the cached first bucket in `rollup.py:131`, "
-                                          "so the fix doesn't apply until a restart."},
+            "An expired token crashes the auth middleware. "
+            "**`auth/middleware.py:58`** calls `jwt.decode()` without catching `ExpiredSignatureError`, so the "
+            "error reaches the catch-all handler in **`app/errors.py:21`**, which answers 500.\n\n"
+            "To fix it:\n\n"
+            "1. Catch `jwt.ExpiredSignatureError` at `middleware.py:58` and clear the session cookie.\n"
+            "2. Answer 401, which `web/api.ts:34` already turns into a redirect to /login.\n"
+            "3. Add a test with an expired token. `tests/test_auth.py` only covers a missing one."),
+        "reviews": {"claude:claude-opus": "VERDICT: REVISE\n\n1. `middleware.py:71` decodes the refresh token the "
+                                          "same way and has the same bug.\n2. Only redirect page loads. An API "
+                                          "call should get the 401 as JSON."},
         "revised": True, "seconds": 41.8,
         "trace": [{"step": "orchestrator", "model": "qwen3:8b", "s": 3.1},
                   {"step": "worker", "model": "claude-sonnet", "s": 21.2},
@@ -130,6 +176,7 @@ def doctor():
 
 
 if __name__ == "__main__":
+    laptop()
     chat()
     uncensored()
     doctor()

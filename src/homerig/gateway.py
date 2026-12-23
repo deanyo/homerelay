@@ -326,6 +326,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, health())
         elif path == "/stats":
             self.send_json(200, summary())
+        elif path == "/api/tags":
+            self.relay("GET", path, change=with_virtual_model)
         elif path in OLLAMA_READ:
             self.relay("GET", path)
         elif path == "" or path == "/":
@@ -354,6 +356,13 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/pause", "/resume"):
             return self.pause_resume(path)
         if path in OLLAMA_MANAGE:
+            body = self.read_body()
+            if body is None:
+                return None
+            name = body.get("model") or body.get("name")
+            if path == "/api/pull" and isinstance(name, str):  # `ollama run` pulls a model it can't find
+                return self.send_json(403, {"error": f"{name} isn't installed on the GPU machine. To add it, run "
+                                                     f"`ollama pull {name}` on that PC."})
             return self.send_json(403, {"error": "manage models on the PC itself (ollama pull/rm there), not through homerig"})
         if path in OLLAMA_RUN or path == "/api/show":
             body = self.read_body()
@@ -384,13 +393,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def relay(self, method, path, body=None, timeout=30):
-        """Pass a request to Ollama unchanged and send back its answer."""
+    def relay(self, method, path, body=None, timeout=30, change=None):
+        """Pass a request to Ollama and send back its answer, optionally changed by change(answer)."""
         req = urllib.request.Request(CONFIG["ollama_url"] + path, json.dumps(body).encode() if body is not None else None,
                                      {"Content-Type": "application/json"}, method=method)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                self.send_json(r.status, json.load(r))
+                answer = json.load(r)
+            self.send_json(r.status, change(answer) if change else answer)
         except urllib.error.HTTPError as e:
             text = e.read().decode(errors="replace")[:500]
             try:
@@ -404,6 +414,9 @@ class Handler(BaseHTTPRequestHandler):
         """Ollama's own API, for clients pointed here with OLLAMA_HOST. Running a model goes through the same GPU
         checks as everything else; errors use Ollama's {"error": "..."} shape."""
         if path == "/api/show":
+            if body.get("model") in ALIASES or body.get("name") in ALIASES:  # describe what "homerig" runs on
+                body["model"] = CONFIG["orchestrator"]["model"]
+                body.pop("name", None)
             return self.relay("POST", path, body)
         model, keep = route(body.get("model") or "")
         if model is None:
@@ -449,6 +462,11 @@ class Handler(BaseHTTPRequestHandler):
         except (urllib.error.HTTPError, OSError, ValueError) as e:
             msg = e.read().decode(errors="replace")[:300] if isinstance(e, urllib.error.HTTPError) else str(e)
             log({"outcome": "upstream_error", "api": "ollama", "model": model, "reason": msg})
+            if not started and isinstance(e, urllib.error.HTTPError):  # Ollama's own answer, e.g. 404 model not found
+                try:
+                    return self.send_json(e.code, json.loads(msg))
+                except ValueError:
+                    return self.send_json(e.code, {"error": msg})
             if not started:
                 return self.send_json(502, {"error": f"ollama: {msg}"})
             self.wfile.write((json.dumps({"error": f"ollama: {msg}"}) + "\n").encode())
@@ -564,6 +582,15 @@ class Handler(BaseHTTPRequestHandler):
     def sse(self, obj):
         self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
         self.wfile.flush()
+
+
+def with_virtual_model(tags):
+    """Ollama's model list plus "homerig", which runs on whichever of your models fits on the GPU at the time."""
+    models = tags.get("models") or []
+    main = next((m for m in models if m.get("name") == CONFIG["orchestrator"]["model"]), None)
+    if main:
+        models.insert(0, {**main, "name": VIRTUAL, "model": VIRTUAL})
+    return {**tags, "models": models}
 
 
 def bad_request(body):

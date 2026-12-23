@@ -168,7 +168,7 @@ def share(host=None):
     if not ip:
         print("Tailscale isn't installed or isn't logged in on this machine.\n"
               "  1. Install it from https://tailscale.com/download and log in.\n"
-              "  2. Do the same on the computer you'll use Claude Code on, with the same account.\n"
+              "  2. Do the same on your laptop, with the same account.\n"
               "  3. Run `homerig share` again.\n"
               "Or, to share on your home network instead, run `homerig share --host <this PC's LAN IP>`.")
         return 1
@@ -181,8 +181,14 @@ def share(host=None):
         print(" ", windows_firewall())
     restart_gateway()
     print("  Restarted the gateway with the new settings.\n")
-    print("On the computer you use Claude Code on, install homerig and run:\n")
-    print(f"    homerig connect http://{dns or ip}:{PORT} --token {tok}\n")
+    if host:
+        print("On your laptop, install homerig and run:\n")
+        print(f"    homerig connect http://{ip}:{PORT} --token {tok}\n")
+    else:
+        print("On your laptop, signed in to the same Tailscale account, install homerig and run:\n")
+        print(f"    homerig connect {dns or ip}\n")
+        print("For a device on another account, or a shared node, add the token:\n")
+        print(f"    homerig connect http://{dns or ip}:{PORT} --token {tok}\n")
     print("Keep the token private: anyone who can reach this PC and has it can use your GPU.")
     return 0
 
@@ -294,22 +300,31 @@ def headline(health):
 
 
 def status():
-    from .mcp_server import describe, request
+    from .mcp_server import request
     code, health = request("/health", timeout=8)
     if code != 200:
         print(f"Can't get the status of {where()}: {health if code == 0 else f'{code} {health}'}")
         return 1
     print(headline(health))
-    print(f"  homerig {health.get('version', '?')} on {where()}. " + describe(health))
+    print(f"  machine   {where()}, homerig {health.get('version', '?')}")
+    g = health.get("gpu")
+    print("  gpu       " + (f"{g['name']}, {g['free'] / 1024:.1f} of {g['total'] / 1024:.0f} GB free, {g['util']}% load"
+                            if g else "no readings (games are still spotted by process)"))
+    print(f"  policy    {health.get('policy', '?')}: {POLICIES.get(health.get('policy'), '')}")
     code, s = request("/stats", timeout=8)
     if code == 200 and s.get("requests"):
-        print(f"  So far: {s['requests']} requests, {s['ok']} done on the GPU, {s['refused_busy']} refused while "
-              f"busy, {s['stopped']} stopped part-way, {s['too_large']} too large, {s['errors']} errors.")
+        counts = [(s["ok"], "on the GPU"), (s["refused_busy"], "refused while busy"), (s["stopped"], "stopped part-way"),
+                  (s["too_large"], "too large"), (s["errors"], "errors")]
+        print(f"  so far    {s['requests']} requests: " + ", ".join(f"{n} {what}" for n, what in counts if n))
         if s["ok"]:
-            models = ", ".join(f"{m} x{n}" for m, n in s["models"].items())
-            print(f"  The local model read {s['prompt_tokens']:,} tokens and wrote {s['completion_tokens']:,} "
-                  f"in {s['local_seconds']:.0f}s of GPU time ({models}).")
+            print(f"            read {s['prompt_tokens']:,} tokens and wrote {s['completion_tokens']:,} "
+                  f"in {s['local_seconds']:.0f}s of GPU time")
     return 0
+
+
+POLICIES = {"gaming_first": "stays off the GPU while a game runs, and picks up again after it closes",
+            "balanced": "uses a smaller model while a game runs",
+            "performance": "keeps working through games, as long as the model fits in free GPU memory"}
 
 
 def pause(minutes=None):
