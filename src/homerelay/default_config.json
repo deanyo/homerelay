@@ -1,0 +1,20 @@
+{
+  "ollama_url": "http://127.0.0.1:11434",
+  "orchestrator": {"model": "qwen3:14b", "num_ctx": 16384, "think": false, "vram_mib": 11200},
+  "orchestrator_light": {"model": "qwen3:8b", "num_ctx": 12288, "think": false, "vram_mib": 7400},
+  "thinker": {"model": null, "num_ctx": 8192, "think": "high", "vram_mib": 13500},
+  "codex": {"worker_model": null, "review_model": null},
+  "claude": {"worker_model": "sonnet", "review_model": "opus", "allowed_tools": ["Read", "Grep", "Glob"]},
+  "default_worker": "claude",
+  "review_mode": "auto",
+  "reviewer": "claude",
+  "default_workdir": null,
+  "gpu": {"headroom_mib": 600, "keep_alive": "5m", "keep_alive_busy": "30s", "busy_util_pct": 70},
+  "watchdog": {"first_token_s": 150, "warmup_tokens": 24, "min_tps": 3},
+  "quota_cooldown_min": 60,
+  "history_turns": 6,
+  "max_steps": 8,
+  "max_delegations": 2,
+  "timeout_s": 900,
+  "gateway": {"host": "127.0.0.1", "port": 11435, "num_ctx": 12288, "queue_wait_s": 20}
+}

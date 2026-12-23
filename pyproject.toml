@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "homerelay"
+dynamic = ["version"]
+description = "Local-first orchestration over Ollama, with your Claude/ChatGPT subscriptions as workers and reviewers. Never paid APIs."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Dean Ryan" }]
+keywords = ["ollama", "llm", "local-llm", "claude-code", "codex", "mcp", "orchestration"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["rich>=13", "prompt_toolkit>=3", "psutil>=5.9"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/deanyo/homerelay"
+Issues = "https://github.com/deanyo/homerelay/issues"
+
+[project.scripts]
+homerelay = "homerelay.cli:main"
+
+[tool.hatch.version]
+path = "src/homerelay/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/homerelay"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E731", "B904", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
