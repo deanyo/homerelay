@@ -2,7 +2,7 @@
 
 <div align="center">
 
-Use the GPU in your gaming PC from Claude Code or its own chat. A local model does the work and hands harder jobs to Claude Code or Codex on your existing subscriptions.
+Your gaming PC's GPU, on call for Claude Code. Off the GPU when you play.
 
 [![CI](https://github.com/deanyo/homerig/actions/workflows/ci.yml/badge.svg)](https://github.com/deanyo/homerig/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
@@ -31,41 +31,41 @@ homerig            # starts the chat
 
 ## What it does
 
-### Local first
+### Claude Code can use your GPU
 
-A model running in Ollama answers most turns. When it needs help, it can call a bigger local model for hard reasoning, or hand a job that needs to read your code to a cloud worker. In the session above, Claude Sonnet reads the code and the local model writes the answer.
+Run `homerig gateway` on the PC with the graphics card and Claude Code gets a tool for sending work to it, such as reading through a long log or a pile of files. It works from a laptop too, over Tailscale or your home network. See [docs/gateway.md](docs/gateway.md).
 
-### Your subscriptions, not API keys
+Whether that saves you anything is still being measured. In our tests so far, Claude usually reads small files itself, and that's the cheaper choice. [bench/README.md](bench/README.md) has the numbers, including the ones that don't flatter homerig.
 
-Cloud work goes through the `claude` and `codex` command-line tools you're already logged into. homerig removes `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar variables before running them, and forces Codex to use its ChatGPT login. If you'd rather use API keys, set `allow_paid_api` to `true` and they're passed through instead. If one subscription hits its limit, homerig skips it for an hour and uses the other one. If both run out, it falls back to the local model and tells you.
+### It gets out of the way when you game
 
-### Reviews when they matter
+homerig watches for games, by process name and by install folder (Steam, Epic, Battle.net and so on). When one starts, it stops taking work, stops anything it's in the middle of, and unloads its models so the game gets the memory back. It picks up again 30 seconds after the game closes. `homerig status` tells you what it's doing, and `homerig pause` stops it until you run `homerig resume`.
 
-The local model can ask Claude Opus or Codex to check a draft before you see it. It does this for code and claims about your project, not for small talk, so most turns don't touch your subscription. You can also run `/review` on any answer.
+If you'd rather it kept working at a lower level while you play, set `gpu.policy` to `balanced`, which drops to a smaller model, or `performance`, which only looks at free GPU memory.
 
-### Built for a gaming GPU
+### A chat of its own
 
-homerig is tuned for the kind of card most people already have, with 8 to 16 GB of memory, where the same GPU is also used for games. Before each turn it checks free GPU memory. With a game running, it switches to a smaller model, or sends the turn to a subscription if nothing fits. It also notices when generation slows to a crawl, which happens when Windows moves model weights out of GPU memory, and moves the turn elsewhere.
+`homerig` on its own opens a terminal chat. A model in Ollama answers, and for a harder question it can ask a bigger local model, or send a job that needs to read your code to Claude Code or Codex. In the session above, Claude Sonnet reads the code and the local model writes the answer.
 
-You choose what happens when the GPU is busy with `/busy` (or `gpu.when_busy` in the config): `light` uses the smaller model, `cloud` sends the turn to a subscription, `skip` doesn't answer at all, for when you'd rather wait than get a weaker answer, and `main` uses the main model anyway, slowly.
+The local model can also ask Claude Opus or Codex to check its draft before you see it. It's meant to do that for code and claims about your project and skip it for small talk, so most turns don't use your subscription. `/review` checks any answer on demand.
+
+### It uses your subscriptions
+
+Cloud work goes through the `claude` and `codex` command-line tools you're already logged into. homerig removes `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar variables before running them, and makes Codex use its ChatGPT login, so nothing gets billed to an API account by accident. If you do want to use API keys, set `allow_paid_api` to `true`. When one subscription hits its limit, homerig leaves it alone for an hour and uses the other. If both run out, the local model answers and says so.
 
 ### Uncensored mode
 
 `/uncensored` keeps everything on your machine, with no reviews or cloud workers. `homerig setup --preset uncensored` installs [abliterated](https://huggingface.co/blog/mlabonne/abliteration) models, which have had their refusal behaviour removed.
 
-Slash commands like this only exist in homerig's own chat. When Claude Code uses your GPU through the gateway, Claude is in charge: it reads your prompt, decides what to send to the local model and sees the result. So that route is never fully private, even with uncensored models installed.
+That only applies to homerig's own chat. When Claude Code uses your GPU, Claude reads your prompt and decides what to send, so that route is never fully private, whatever models you have installed.
 
 <img src="docs/uncensored.svg" alt="Uncensored mode and /stats" width="100%">
 
-### Claude Code offload
-
-`homerig gateway` lets Claude Code send log summaries and big files to your GPU by file path, so it doesn't spend tokens reading them. See [docs/gateway.md](docs/gateway.md).
-
 ## Using it
 
-In the chat, Enter sends, Alt+Enter adds a new line, and Tab completes commands and folder names. `/help` lists the commands. The most useful are `/cd` (change the folder workers can read, with `/cd pick` for a folder dialog), `/uncensored`, `/review` and `/stats`. The bar at the bottom shows CPU, RAM, GPU load, GPU memory and which model the next turn will use.
+In the chat, Enter sends, Alt+Enter adds a new line, and Tab completes commands and folder names. `/help` lists the commands. The ones you'll use most are `/cd` to change the folder workers can read (`/cd pick` opens a folder dialog), `/uncensored`, `/review` and `/stats`. The bar at the bottom shows CPU, RAM, GPU load, GPU memory and which model the next turn will use.
 
-`homerig ask "..."` prints a single answer, for use in scripts.
+`homerig ask "..."` prints a single answer, for scripts. `homerig demo` finds the problems in a sample log on your GPU and checks its own answer, which is a quick way to see whether your setup works.
 
 ## Models
 
@@ -81,31 +81,31 @@ With 16 GB of GPU memory and 30 GB of RAM it also adds a larger thinker model. Y
 
 ## Hardware
 
-You'll want at least an 8 GB graphics card and 16 GB of RAM. A 12 to 16 GB card and 32 GB of RAM is the sweet spot. On an RTX 4080 Super the 14B model writes about 73 tokens a second, and the 8B manages about 39 with a game running at the same time. Without a GPU it still works, slowly. Local models handle summaries, drafts and everyday questions well; for hard reasoning they're well behind the cloud models, which is what the cloud workers are for.
+You'll want at least an 8 GB graphics card and 16 GB of RAM. A 12 to 16 GB card and 32 GB of RAM is the sweet spot. On an RTX 4080 Super the 14B model writes 55 to 68 tokens a second, and the 8B manages 45 to 50 with World of Warcraft running at the same time. Without a GPU it still works, slowly. Local models are fine for summaries, drafts and everyday questions. For hard reasoning they're a long way behind the cloud models, which is why the chat can hand work to them.
 
 Only NVIDIA cards have been tested so far. AMD support is written but needs someone with an AMD card to try it, and Intel Arc and Apple Silicon need GPU readings added. If you have one of those, a [hardware report](https://github.com/deanyo/homerig/issues/new?template=hardware.yml) is the most useful thing you can send. [docs/hardware.md](docs/hardware.md) has the full specs, measurements and support status.
 
 ## How it compares
 
-| | homerig | [Orca](https://github.com/stablyai/orca) | [Aider](https://github.com/Aider-AI/aider) | [Open WebUI](https://github.com/open-webui/open-webui) |
+| | homerig | [houtini-lm](https://github.com/houtini-ai/lm) | [Ollama's Claude Code setup](https://docs.ollama.com/integrations/claude-code) | [Aider](https://github.com/Aider-AI/aider) |
 |---|---|---|---|---|
-| What it is | Terminal chat run by a local model | Desktop IDE for running coding bots | Terminal pair programmer that edits your code | Self-hosted web chat |
-| Who does the work | Local model, calling your Claude Code / Codex when needed | Your Claude Code / Codex | The model you configure | The model you configure |
-| Cloud access | Your subscriptions through their CLIs | Your subscriptions through their CLIs | API keys | API keys |
-| Edits files | No (cloud workers are read-only) | Yes, opens pull requests | Yes, commits changes | No |
-| GPU-aware | Yes | No | No | No |
+| What it is | A GPU gateway and MCP tool for Claude Code, plus a terminal chat | An MCP tool that sends tasks from Claude Code to another model | Claude Code running on a local model instead of Claude | A terminal pair programmer that edits your code |
+| Who does the thinking | Claude, with some jobs sent to your GPU | Claude, with some jobs sent to the other model | The local model | The model you configure |
+| Notices games | Yes | No | No | No |
+| Works from another computer | Yes, with `homerig share` and `homerig connect` | Yes, by pointing it at the other machine's address | Yes, by pointing it at the other machine's address | Yes, with API keys |
+| Edits files | No | No | Yes | Yes, and commits |
 
-If you want something to write and commit code for you, Aider or Orca is the better fit. homerig is for asking questions and getting work done mostly locally, using the cloud only for the parts that need it.
+houtini-lm supports far more backends and models than homerig and has a polished set of tools. If you don't game on the machine with the GPU, it may suit you better. If you want something to write and commit code for you, use Aider.
 
 ## FAQ
 
 **Is using my subscription like this allowed?** homerig runs the same `claude` and `codex` commands you'd type yourself. Check your providers' terms for how you plan to use it.
 
-**Do I need an NVIDIA GPU?** No. Any GPU Ollama supports will run the models. homerig just can't read the memory and load of non-NVIDIA cards yet, so it skips the checks that switch models when a game is running. Without a GPU, small models run on the CPU, slowly.
+**Do I need an NVIDIA GPU?** No. Any GPU Ollama supports will run the models. homerig can't read the memory and load of other cards yet, so it relies on spotting games by their process alone. Without a GPU, small models run on the CPU, slowly.
 
 **Which platforms work?** Windows, macOS and Linux, all tested in CI. Windows gets the most real use. On a Mac with Apple Silicon, the shared memory means a 32 GB or larger Mac can run bigger models than most graphics cards, just more slowly.
 
-**Does anything leave my machine?** Only what goes to Claude or Codex when they're called, which is shown in the chat. Cloud workers can read files in the current folder, so don't point homerig at folders holding secrets. In `/uncensored` mode nothing leaves.
+**Does anything leave my machine?** Only what goes to Claude or Codex when they're called, which the chat shows you. Cloud workers can read files in the current folder, so don't point homerig at folders holding secrets. In `/uncensored` mode nothing leaves. homerig's logs keep timings and token counts but not your prompts or answers, unless you turn on `log_content`.
 
 ## Contributing
 

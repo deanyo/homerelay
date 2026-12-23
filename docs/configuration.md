@@ -24,7 +24,7 @@ Your file only needs the values you want to change. Nested settings merge, so th
 
 | Key | Used for |
 |---|---|
-| `orchestrator` | The main local model. It answers most turns and decides when to call the other tiers. |
+| `orchestrator` | The main local model. In the chat it writes most replies and decides when to call the others. |
 | `orchestrator_light` | Used instead of the main model when the GPU doesn't have room, usually because a game is running. |
 | `thinker` | Optional bigger local model for hard reasoning. Set `model` to `null` to turn it off. |
 

@@ -17,7 +17,7 @@ Keep the models on an SSD. Ollama reads the whole model from disk each time it l
 
 ## What to expect
 
-These numbers come from one machine: RTX 4080 Super (16 GB), Ryzen 7 9800X3D, 32 GB DDR5, Windows 11. Treat them as a rough guide, not a promise.
+These numbers come from one machine: RTX 4080 Super (16 GB), Ryzen 7 9800X3D, 32 GB DDR5, Windows 11. Yours will differ.
 
 | Model | Fits on the GPU | Generation speed | Notes |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Local models are good at summaries, drafts, explanations and routine questions. 
 
 ## Support status
 
-"Tested" means someone has run homerig on that hardware and reported back. It's the honest version of a compatibility list: everything else is unknown, not broken.
+"Tested" means someone has run homerig on that hardware and reported back. Anything else simply hasn't been tried yet.
 
 | Hardware | Model runs (Ollama) | GPU readings in homerig | Status |
 |---|---|---|---|

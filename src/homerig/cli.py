@@ -5,7 +5,7 @@
   homerig gateway          GPU-aware OpenAI-compatible gateway (runs where the GPU is)
   homerig share            make the gateway reachable from your other devices over Tailscale
   homerig connect [URL]    point this computer at a GPU machine and register homerig with Claude Code
-  homerig mcp              MCP server for Claude Code (started by Claude Code, not by you)
+  homerig mcp              MCP server for Claude Code (Claude Code starts this itself)
   homerig status           what the GPU is doing, whether it would take work, and totals so far
   homerig pause [--for M]  stop all local work and unload models (optionally for M minutes)
   homerig resume           start taking work again
@@ -23,8 +23,8 @@ from . import __version__
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="homerig", description="Use the GPU in your gaming PC from Claude Code or "
-                                 "its own chat, with your Claude/ChatGPT subscriptions for the harder parts.")
+    ap = argparse.ArgumentParser(prog="homerig", description="Your gaming PC's GPU, on call for Claude Code, and a "
+                                 "terminal chat that runs on it. Off the GPU when you play.")
     ap.add_argument("--version", action="version", version=f"homerig {__version__}")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("chat", help="interactive chat (default)")
