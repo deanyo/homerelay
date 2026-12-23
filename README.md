@@ -1,12 +1,27 @@
-# homerelay
+<div align="center">
 
-**Your home GPU does the work. Your Claude and ChatGPT subscriptions do the hard parts. You never pay for an API.**
+# ✻ homerelay
+
+**Your home GPU does the work. Your Claude and ChatGPT subscriptions do the hard parts.<br>You never pay for an API.**
+
+[![CI](https://github.com/deanyo/homerelay/actions/workflows/ci.yml/badge.svg)](https://github.com/deanyo/homerelay/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6b7280)](#platform-support)
+<br>
+[![Ollama](https://img.shields.io/badge/runs%20on-Ollama-000000?logo=ollama&logoColor=white)](https://ollama.com)
+[![Claude Code](https://img.shields.io/badge/works%20with-Claude%20Code-d97757?logo=anthropic&logoColor=white)](https://claude.com/claude-code)
+[![Codex CLI](https://img.shields.io/badge/works%20with-Codex%20CLI-412991?logo=openai&logoColor=white)](https://github.com/openai/codex)
+[![Paid APIs: never](https://img.shields.io/badge/paid%20APIs-never-e06c75)](#why)
+[![Agent-installable](https://img.shields.io/badge/setup-agent--ready-8b5cf6)](SETUP.md)
+
+<img src="docs/chat.svg" alt="homerelay chat: the local model delegates codebase reading to Claude, Opus reviews, the answer is revised" width="100%">
+
+</div>
 
 homerelay is a terminal chat and a small gateway, built around a local model running in [Ollama](https://ollama.com). The local model plans, drafts and routes. When a job needs to read a codebase, it hands that job to Claude Code or the Codex CLI, logged in to the subscriptions you already pay for. When a mistake would actually cost something, it asks a frontier model to review the draft.
 
-[![CI](https://github.com/deanyo/homerelay/actions/workflows/ci.yml/badge.svg)](https://github.com/deanyo/homerelay/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+In the screenshot above, a game is holding the GPU, so homerelay drops to the light local model. Claude Sonnet reads the codebase. Opus catches two problems in the draft, and the local model fixes them.
 
 ```
 you ─► local orchestrator (Ollama)  plans · drafts · routes      free · private
@@ -43,6 +58,8 @@ homerelay doctor             # ✓/✗ checklist: Ollama, models, logins, GPU, g
 homerelay                    # chat
 ```
 
+<img src="docs/doctor.svg" alt="homerelay doctor output: every check passing" width="80%">
+
 Prerequisites:
 
 - [Ollama](https://ollama.com).
@@ -68,6 +85,8 @@ Chat commands:
 - `/stats`, `/quota`, `/trace`, `/clear`.
 
 The status bar shows live CPU, RAM, GPU, VRAM and temperature, plus which model the next turn will use.
+
+<img src="docs/uncensored.svg" alt="Uncensored mode with /stats: local models only, live GPU and VRAM usage" width="100%">
 
 ## Models
 
