@@ -28,16 +28,20 @@ codex --version             # optional: Codex CLI
 
 Summarise for the user: OS, Python, Ollama yes/no, GPU and VRAM, Claude Code yes/no, Codex yes/no.
 
-## 2. Ask the user two things
+## 2. Ask the user three things
 
 **Ask:**
 
-1. Model preset:
+1. Which computer is this?
+   - The PC with the graphics card (often a gaming PC). Do every step.
+   - A laptop or other computer that will use that PC's GPU. It needs Python and homerig only: do steps 3 (Python only), 4 and 8C, then skip to Done. If the user wants to use the GPU away from home, Tailscale must be installed and logged in with the same account on both computers (**user action**: https://tailscale.com/download).
+   - One computer that does both. Do every step except 8C.
+2. Model preset (not asked on a laptop):
    - `standard`: official Qwen3 models from the Ollama library.
    - `uncensored`: community *abliterated* builds with refusals removed.
 
    Explain that abliterated models will answer things the official ones refuse, and that this is the user's call.
-2. Which subscriptions to use: Claude (Claude Code), ChatGPT (Codex CLI), both, or neither. With neither, homerig is fully local.
+3. Which subscriptions to use: Claude (Claude Code), ChatGPT (Codex CLI), both, or neither. With neither, homerig is fully local.
 
 ## 3. Install prerequisites (only what's missing)
 
@@ -110,28 +114,21 @@ Then do a smoke test. **Run** `homerig ask --review off "Reply with exactly: pon
 - Windows. Create a shortcut whose target is `wt.exe`, with arguments `--title homerig "<venv>\Scripts\homerig.exe"`. If Windows Terminal is missing, target `homerig.exe` directly. Put it on the Desktop and in `%APPDATA%\Microsoft\Windows\Start Menu\Programs`.
 - macOS / Linux. Offer a shell alias instead.
 
-### B. Claude Code offload: gateway at login + houtini-lm MCP
+### B. Share the GPU with the user's other devices (on the PC with the graphics card)
 
-This lets Claude Code hand log summaries and large-file reads to the local GPU.
+**Run** `homerig share`. It starts the gateway at login, shares it on the Tailscale address, and prints the `homerig connect` line for the laptop. On Windows it may need to add a firewall rule, which asks for admin rights; if it can't, tell the user to run `homerig share` once in their own terminal (**user action**).
 
-1. Start the gateway at login.
-   - Windows: a shortcut in `shell:startup` targeting `<venv>\Scripts\pythonw.exe`, arguments `-m homerig gateway`.
-   - macOS: a LaunchAgent.
-   - Linux: a systemd user service.
+Without Tailscale, `homerig share --host <LAN IP>` shares it on the home network instead, and every request then needs the token it prints.
 
-   Start it now, and check with `curl http://127.0.0.1:11435/health`.
-2. Register the MCP server. Node.js 22.5+ is needed for `npx`.
+Check with `homerig status`, which should start with "Ready".
 
-   ```
-   claude mcp add houtini-lm -s user -e HOUTINI_LM_ENDPOINT_URL=http://127.0.0.1:11435 -e HOUTINI_LM_MODEL=homerig -- npx -y @houtini/lm
-   ```
+If the user only wants Claude Code on this same computer to use the GPU, skip `share`: **run** `homerig connect --yes`, which starts nothing but registers the `homerig mcp` tool with Claude Code. The gateway still has to run (`homerig gateway`, or `share` to start it at login).
 
-   On Windows, end the command with `-- cmd /c npx -y @houtini/lm`. Run it from **PowerShell**, because Git Bash rewrites `/c` into a path.
+### C. Connect to the GPU (on the laptop)
 
-   Verify with `claude mcp get houtini-lm`. It should show **Connected**.
-3. Offer to add this line to the CLAUDE.md of the user's main project(s):
+**Ask** for the PC's name or address, from the `homerig connect` line `homerig share` printed. Then **run** `homerig connect <name> --yes`.
 
-   > For summarising logs or reading large files, use houtini-lm `code_task_files` first.
+It checks the PC answers, registers homerig with Claude Code if Claude Code is installed, and prints how to point Ollama and OpenAI-compatible apps at the PC. Show the user that part of the output. Check with `homerig status`.
 
 ## Done
 

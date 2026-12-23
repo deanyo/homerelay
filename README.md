@@ -106,7 +106,7 @@ Only NVIDIA cards have been tested so far. AMD support is written but needs some
 
 ## How it compares
 
-| | homerig | Ollama shared with `OLLAMA_HOST=0.0.0.0` | [houtini-lm](https://github.com/houtini-ai/lm) | [Ollama's Claude Code setup](https://docs.ollama.com/integrations/claude-code) |
+| | homerig | Ollama shared with `OLLAMA_HOST=0.0.0.0` | [houtini-lm](https://github.com/houtini-ai/houtini-lm) | [Ollama's Claude Code setup](https://docs.ollama.com/integrations/claude-code) |
 |---|---|---|---|---|
 | What it is | A gateway in front of Ollama, a Claude Code tool, and a terminal chat | Ollama listening on your network | A Claude Code tool that sends tasks to another model | Claude Code running on a local model instead of Claude |
 | Who can use it | Your own Tailscale devices, or anyone with the token | Anyone who can reach the PC | Whoever can reach the model server it points at | Whoever can reach the Ollama it points at |
