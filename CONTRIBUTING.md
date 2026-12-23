@@ -2,6 +2,16 @@
 
 Thanks for helping. Issues and PRs are welcome.
 
+## What fits
+
+homerig does one thing: it lets a coding agent use the GPU in a gaming PC, and gets off that GPU when a game starts. Fixes, better game detection, support for more GPUs, clearer setup and honest measurements are all welcome. Other inference backends, web or desktop UIs, new chat features and anything that sends data off the machine aren't, so please open an issue before writing a feature, and a pull request that adds one without an issue will be closed with a link here.
+
+## Pull requests written with an agent
+
+They're welcome; most of homerig was written that way. The person opening the pull request is responsible for it, though: you should have read the diff, run it, and be able to answer questions about it without asking the agent. Point your agent at [AGENTS.md](AGENTS.md) first. It has the rules, a map of the code and the mistakes that have already been made once.
+
+Big pull requests without a linked issue, and ones that change files the task didn't need, will be closed, however good the code is. There's one maintainer, and that's the only way to keep up.
+
 ## Dev setup
 
 ```bash
