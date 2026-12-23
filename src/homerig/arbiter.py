@@ -121,8 +121,11 @@ def assess(g):
     why = paused()
     if why:
         return {**out, "state": "paused", "yield": True, "reason": f"homerig is {why}"}
+    # Load counts as someone else's only when no Ollama model is loaded: otherwise it's most likely Ollama itself,
+    # serving the chat UI or another client, and treating that as busy would unload the model mid-answer.
+    # Games are caught by process instead.
     if g is not None and not generating.is_set():
-        _load.append(g["util"])
+        _load.append(0 if g["ours"] else g["util"])
     busy = bool(_load) and statistics.median(_load) >= CONFIG["gpu"]["busy_util_pct"]
     if gaming:
         state = "gaming"

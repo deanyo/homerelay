@@ -117,3 +117,10 @@ def test_should_stop_only_under_gaming_first(monkeypatch):
     assert "Wow.exe" in arbiter.should_stop()
     policy(monkeypatch, "balanced")
     assert arbiter.should_stop() is None
+
+
+def test_load_while_an_ollama_model_is_loaded_is_not_someone_else():
+    """Found while benchmarking: another Ollama client's load made the gateway unload that client's model."""
+    for _ in range(3):
+        verdict = arbiter.assess({"free": 6000, "util": 98, "ours": {"qwen3:14b": 10000}})
+    assert not verdict["yield"] and verdict["state"] == "loaded"
