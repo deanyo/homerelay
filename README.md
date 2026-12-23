@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/logo.svg" alt="" width="56" valign="middle"> homerig</h1>
+<h1 align="center"><img src="https://raw.githubusercontent.com/deanyo/homerig/main/docs/logo.svg" alt="" width="56" valign="middle"> homerig</h1>
 
 <div align="center">
 
@@ -9,7 +9,7 @@ Use the GPU in your gaming PC from your laptop, with Claude Code or any app that
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6b7280)](#hardware)
 
-<img src="docs/laptop.svg" alt="A laptop connecting to a gaming PC, running a model on it, and being turned away while a game runs" width="100%">
+<img src="https://raw.githubusercontent.com/deanyo/homerig/main/docs/laptop.svg" alt="A laptop connecting to a gaming PC, running a model on it, and being turned away while a game runs" width="100%">
 
 </div>
 
@@ -66,7 +66,7 @@ Run `homerig` on the gaming PC for a terminal chat. A model in Ollama answers, a
 
 The local model can also ask Claude Opus or Codex to check its draft before you see it. It's meant to do that for code and claims about your project and skip it for small talk, so most turns don't use your subscription. `/review` checks any answer on demand.
 
-<img src="docs/chat.svg" alt="A homerig chat session" width="100%">
+<img src="https://raw.githubusercontent.com/deanyo/homerig/main/docs/chat.svg" alt="A homerig chat session" width="100%">
 
 ### It uses your subscriptions
 
@@ -78,7 +78,7 @@ Cloud work goes through the `claude` and `codex` command-line tools you're alrea
 
 That only applies to homerig's own chat. When Claude Code uses your GPU, Claude reads your prompt and decides what to send, so that route is never fully private, whatever models you have installed.
 
-<img src="docs/uncensored.svg" alt="Uncensored mode and /stats" width="100%">
+<img src="https://raw.githubusercontent.com/deanyo/homerig/main/docs/uncensored.svg" alt="Uncensored mode and /stats" width="100%">
 
 ## Using it
 

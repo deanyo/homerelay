@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "homerig"
 dynamic = ["version"]
-description = "Your gaming PC's GPU, on call for Claude Code. Off the GPU when you play."
+description = "Use the GPU in your gaming PC from your laptop, with Claude Code or any app that talks to Ollama. Off the GPU when you play."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
