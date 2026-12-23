@@ -6,6 +6,7 @@ The models, folders and stats shown are samples, so nothing personal ends up in 
 """
 
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -46,6 +47,15 @@ def prompt(c, text, colour=ACCENT):
     c.print(Text.assemble(("❯ ", f"bold {colour}"), text))
 
 
+def sized(path):
+    """Give the SVG its real size: with only a viewBox, a standalone view (GitHub's file page) draws it at 300x150."""
+    p = Path(path)
+    s = p.read_text(encoding="utf-8")
+    s = re.sub(r'viewBox="0 0 ([\d.]+) ([\d.]+)"',
+               lambda m: f'viewBox="0 0 {m[1]} {m[2]}" width="{round(float(m[1]))}" height="{round(float(m[2]))}"', s, count=1)
+    p.write_text(s, encoding="utf-8")
+
+
 def toolbar(c, uncensored=False, gpu="gpu 97%  vram 14.6/16G  71°C  → cloud"):
     left = (" UNCENSORED ", "bold #1c1c1c on #e06c75") if uncensored else ("review auto", f"bold {ACCENT}")
     parts = [left] if uncensored else [left, ("·claude", "#5c5c5c"), ("  │  ", "#5c5c5c"),
@@ -80,6 +90,7 @@ def chat():
     })
     toolbar(c)
     c.save_svg(str(OUT / "chat.svg"), title="homerig")
+    sized(OUT / "chat.svg")
 
 
 def uncensored():
@@ -98,6 +109,7 @@ def uncensored():
     c.print()
     toolbar(c, uncensored=True, gpu="gpu 41%  vram 9.8/16G  63°C  → 14b")
     c.save_svg(str(OUT / "uncensored.svg"), title="homerig · uncensored")
+    sized(OUT / "uncensored.svg")
 
 
 def doctor():
@@ -114,6 +126,7 @@ def doctor():
         c.print(f" {marks[status]} {name:<19} {detail}")
     c.print("\nAll good.")
     c.save_svg(str(OUT / "doctor.svg"), title="homerig doctor")
+    sized(OUT / "doctor.svg")
 
 
 if __name__ == "__main__":
