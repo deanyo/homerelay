@@ -17,5 +17,6 @@
   "max_steps": 8,
   "max_delegations": 2,
   "timeout_s": 900,
-  "gateway": {"host": "127.0.0.1", "port": 11435, "num_ctx": 12288, "queue_wait_s": 20}
+  "gateway": {"host": "127.0.0.1", "share_host": null, "port": 11435, "num_ctx": 12288, "queue_wait_s": 20},
+  "remote": {"url": null, "token": null}
 }

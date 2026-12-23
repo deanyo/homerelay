@@ -24,7 +24,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import gpu
+from . import files, gpu
 from .config import CONFIG, LOGS
 
 QUOTA_FILE = LOGS / "quota.json"
@@ -290,7 +290,8 @@ TOOLS = [
 ]
 
 ORCH_SYSTEM = """You are the orchestrator in a multi-model system, running locally.
-Do simple work yourself. Use think_harder for hard reasoning that needs no files.
+Do simple work yourself. You can read the working folder with list_files, read_file and search_files: look
+before answering questions about the code, and cite file:line. Use think_harder for hard reasoning.
 {delegate_line}
 If request_review is available, use it only when a wrong answer would cost something (code, codebase
 claims, plans, uncertain facts). Never for greetings, pings like "test", or quick simple answers.
@@ -438,9 +439,9 @@ class Engine:
 
     def orchestrate(self, task, trace):
         can_delegate = not self.local_only
-        delegate_line = (f"Use delegate for long jobs or anything needing the codebase. At most "
+        delegate_line = (f"Use delegate for big jobs across many files, or when reading yourself isn't enough. At most "
                          f"{CONFIG['max_delegations']} delegations; briefs must be self-contained."
-                         if can_delegate else "Cloud workers are off: you cannot read files, say so if needed.")
+                         if can_delegate else "Cloud workers are off: everything stays on this machine.")
         msgs = [{"role": "system", "content": ORCH_SYSTEM.format(delegate_line=delegate_line, workdir=self.workdir)},
                 *self.history[-CONFIG["history_turns"] * 2:], {"role": "user", "content": task}]
         allowed = {"think_harder"} if (CONFIG["thinker"]["model"] or can_delegate) else set()
@@ -448,7 +449,8 @@ class Engine:
             allowed.add("delegate")
             if self.review_mode == "auto":
                 allowed.add("request_review")
-        tools = [t for t in TOOLS if t["function"]["name"] in allowed]
+        tools = [t for t in TOOLS if t["function"]["name"] in allowed] + files.READ_TOOLS
+        folder = files.Folder(self.workdir)
         delegations = 0
         for _ in range(CONFIG["max_steps"]):
             msg = self.local(self.tier, msgs, "orchestrator", trace, tools)
@@ -458,7 +460,11 @@ class Engine:
                 return msg.get("content", "").strip()
             for call in calls:
                 name, args = call["function"]["name"], call["function"]["arguments"]
-                if name == "think_harder":
+                if name in files.READ_NAMES:
+                    self.event("step", f"reading: {name} {args.get('path') or args.get('pattern') or ''}".strip())
+                    result = files.call(folder, name, args)
+                    trace.append({"step": name, "model": "local files", "s": 0, "args": args})
+                elif name == "think_harder":
                     result = self.local_think(args.get("question", ""), trace)
                 elif name == "delegate" and delegations >= CONFIG["max_delegations"]:
                     result = "Delegation limit reached. Finish with what you have."
@@ -564,7 +570,7 @@ def models_used(trace):
     """Compact 'who did what' summary for a turn."""
     seen = []
     for t in trace:
-        if "failed" in t:
+        if "failed" in t or t.get("model") == "local files":
             continue
         label = f"{t['step']}: {t['model'].split('/')[-1]}"
         if label not in seen:

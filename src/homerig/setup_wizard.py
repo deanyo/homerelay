@@ -98,6 +98,12 @@ def checks():
     yield ("ok" if sys.version_info >= (3, 10) else "fail"), "python", sys.version.split()[0]
     yield "ok", "config", str(config.USER_CONFIG) + ("" if config.USER_CONFIG.exists() else " (defaults; run setup)")
 
+    remote = (cfg.get("remote") or {}).get("url")
+    if remote:
+        yield from remote_checks(remote)
+        yield from cli_checks(cfg)
+        return
+
     up = ollama_up()
     yield ("ok" if up else "fail"), "ollama", cfg["ollama_url"] + ("" if up else " unreachable: install/start Ollama")
     for tier in ("orchestrator", "orchestrator_light", "thinker"):
@@ -117,6 +123,35 @@ def checks():
     else:
         yield "ok", "gpu", f"{g['name']}, {g['free'] / 1024:.1f} GB free"
 
+    yield from cli_checks(cfg)
+
+    gw = cfg["gateway"]
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{gw['port']}/health", timeout=2) as r:
+            yield ("ok" if json.load(r).get("ok") else "warn"), "gateway", f"127.0.0.1:{gw['port']}"
+    except OSError:
+        yield "warn", "gateway", "not running (needed for Claude Code: `homerig gateway`, or `homerig share`)"
+    if gw.get("share_host"):
+        yield "ok", "shared", f"{gw['share_host']}:{gw['port']} with a token (homerig share)"
+
+
+def remote_checks(url):
+    """On a computer that uses another machine's GPU: is it reachable, and does the token work?"""
+    from .mcp_server import request
+    status, health = request("/health", timeout=6)
+    if status == 0:
+        yield "fail", "gpu machine", f"{url} unreachable ({health}): is it on, awake, and on Tailscale?"
+    elif status == 401:
+        yield "fail", "gpu machine", f"{url} rejected the token: run the `homerig connect` line from `homerig share` again"
+    elif status == 200:
+        g = health.get("gpu")
+        detail = f"{g['name']}, {g['free'] / 1024:.1f} GB free" if g else "GPU readings unavailable"
+        yield "ok", "gpu machine", f"{url}: {detail}"
+    else:
+        yield "fail", "gpu machine", f"{url} replied {status}"
+
+
+def cli_checks(cfg):
     claude = shutil.which("claude")
     if not claude:
         yield "warn", "claude", "Claude Code not found: claude worker/reviewer unavailable"
@@ -149,12 +184,12 @@ def checks():
     else:
         yield "ok", "paid APIs", "off, and no API keys in the environment"
 
-    gw = cfg["gateway"]
-    try:
-        with urllib.request.urlopen(f"http://{gw['host']}:{gw['port']}/health", timeout=2) as r:
-            yield ("ok" if json.load(r).get("ok") else "warn"), "gateway", f"{gw['host']}:{gw['port']}"
-    except OSError:
-        yield "warn", "gateway", "not running (optional: `homerig gateway` for Claude Code offload)"
+    claude = shutil.which("claude")
+    if claude:
+        code, out = _run([claude, "mcp", "get", "homerig"])
+        registered = code == 0 and "homerig" in out
+        yield ("ok" if registered else "warn"), "claude code mcp", (
+            "homerig registered" if registered else "not registered: run `homerig connect`")
 
 
 def doctor(as_json=False):

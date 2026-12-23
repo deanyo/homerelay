@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import __version__, gpu
 from .config import CONFIG, LOGS
 from .engine import GpuStall, fits, gpu_state, installed, ollama_up, unload_except
 
@@ -27,6 +28,7 @@ GW = CONFIG["gateway"]
 VIRTUAL = "homerig"
 ALIASES = {VIRTUAL, "homerelay", "relay"}  # older names, kept so existing configs keep working
 GPU_LOCK = threading.Lock()
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 LOG = LOGS / "gateway.jsonl"
 
 
@@ -45,9 +47,8 @@ def log(entry):
         f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **entry}) + "\n")
 
 
-def route(requested):
-    """(ollama model, keep_alive) for a request, or (None, reason) when the GPU has no room."""
-    g = gpu_state()
+def plan(requested, g):
+    """Where a request would go, without side effects: (ollama model, keep_alive) or (None, reason)."""
     busy = g is not None and g["util"] >= CONFIG["gpu"]["busy_util_pct"]
     keep = CONFIG["gpu"]["keep_alive_busy"] if busy else CONFIG["gpu"]["keep_alive"]
     tiers = [t for t in ("orchestrator", "orchestrator_light") if requested in ALIASES or requested == CONFIG[t]["model"]]
@@ -61,10 +62,18 @@ def route(requested):
     for t in tiers:
         model = CONFIG[t]["model"]
         if fits(t, g) and (t == "orchestrator" or installed(model)):
-            unload_except(model, g)
             return model, keep
     free = f"{g['free'] / 1024:.1f} GB" if g else "unknown"
     return None, f"local GPU busy ({free} VRAM free, likely a game). Do this task yourself."
+
+
+def route(requested):
+    """plan(), then free the VRAM our other models hold so the chosen one has room."""
+    g = gpu_state()
+    model, keep = plan(requested, g)
+    if model and requested in ALIASES:
+        unload_except(model, g)
+    return model, keep
 
 
 def flatten(content):
@@ -133,7 +142,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(status, {"error": {"message": message, "type": kind}})
 
     def authorised(self):
-        if GW["host"] in ("127.0.0.1", "localhost"):
+        # Requests on the loopback listener come from this machine; anything else needs the token.
+        if self.server.server_address[0] in LOOPBACK:
             return True
         if self.headers.get("Authorization", "") == f"Bearer {token()}":
             return True
@@ -152,7 +162,10 @@ class Handler(BaseHTTPRequestHandler):
                        for t in ("orchestrator", "orchestrator_light")]
             self.send_json(200, {"object": "list", "data": models})
         elif self.path.rstrip("/") == "/health":
-            self.send_json(200, {"ok": ollama_up(), "gpu": gpu_state()})
+            g = gpu_state()
+            model, why = plan(VIRTUAL, g)
+            self.send_json(200, {"ok": ollama_up(), "version": __version__, "gpu": gpu.probe(),
+                                 "route": model, "reason": None if model else why, "context": GW["num_ctx"]})
         else:
             # Includes LM Studio's /api/v0/models and Ollama's /api/tags: answering 404 makes
             # houtini-lm fall through to /v1/models, where we advertise the real context size.
@@ -249,12 +262,33 @@ class Handler(BaseHTTPRequestHandler):
             self.error(503, f"ollama unreachable: {e}", "upstream")
 
 
+def serve(host, port, retry_s=30):
+    """Listen on one address. A non-loopback address (e.g. Tailscale) may not exist yet at login, so keep retrying."""
+    while True:
+        try:
+            server = ThreadingHTTPServer((host, port), Handler)
+        except OSError as e:
+            if host in LOOPBACK:
+                raise
+            print(f"can't listen on {host}:{port} yet ({e}); retrying in {retry_s}s", file=sys.stderr)
+            time.sleep(retry_s)
+            continue
+        print(f"homerig gateway on http://{host}:{port}" + ("" if host in LOOPBACK else " (token required)"),
+              file=sys.stderr)
+        server.serve_forever()
+
+
 def main():
-    if GW["host"] not in ("127.0.0.1", "localhost"):
-        print(f"bearer token ({LOGS / 'gateway_token'}): {token()}", file=sys.stderr)
-    server = ThreadingHTTPServer((GW["host"], GW["port"]), Handler)
-    print(f"homerig gateway on http://{GW['host']}:{GW['port']} → {CONFIG['ollama_url']}", file=sys.stderr)
-    server.serve_forever()
+    hosts = [GW["host"]]
+    if GW.get("share_host") and GW["share_host"] != GW["host"]:
+        hosts.append(GW["share_host"])
+    if any(h not in LOOPBACK for h in hosts):
+        token()  # make sure it exists before the first remote request
+    threads = [threading.Thread(target=serve, args=(h, GW["port"]), daemon=True) for h in hosts]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
 
 
 if __name__ == "__main__":

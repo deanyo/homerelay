@@ -2,7 +2,10 @@
 
   homerig                  interactive chat (default)
   homerig ask "task"       one-shot answer to stdout
-  homerig gateway          GPU-aware OpenAI-compatible gateway for Claude Code offload
+  homerig gateway          GPU-aware OpenAI-compatible gateway (runs where the GPU is)
+  homerig share            make the gateway reachable from your other devices over Tailscale
+  homerig connect [URL]    point this computer at a GPU machine and register homerig with Claude Code
+  homerig mcp              MCP server for Claude Code (started by Claude Code, not by you)
   homerig setup            pick models for this hardware and pull them
   homerig doctor           check Ollama, models, logins, GPU and gateway
 """
@@ -15,8 +18,8 @@ from . import __version__
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="homerig", description="Local-first orchestration over Ollama, "
-                                 "with your Claude/ChatGPT subscriptions as workers and reviewers.")
+    ap = argparse.ArgumentParser(prog="homerig", description="Use the GPU in your gaming PC from Claude Code or "
+                                 "its own chat, with your Claude/ChatGPT subscriptions for the harder parts.")
     ap.add_argument("--version", action="version", version=f"homerig {__version__}")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("chat", help="interactive chat (default)")
@@ -27,7 +30,16 @@ def main(argv=None):
     ask.add_argument("--cd", default=os.getcwd(), help="folder workers and reviewers may read")
     ask.add_argument("--local", action="store_true", help="uncensored mode: local models only")
     ask.add_argument("--when-busy", choices=["light", "cloud", "skip", "main"], help="what to do if the GPU is busy")
-    sub.add_parser("gateway", help="run the GPU-aware gateway")
+    sub.add_parser("gateway", help="run the GPU-aware gateway (on the GPU machine)")
+    share = sub.add_parser("share", help="make the gateway reachable from your other devices (on the GPU machine)")
+    share.add_argument("--host", help="share on this address instead of Tailscale, e.g. a LAN IP")
+    share.add_argument("--yes", action="store_true", help="answer yes to questions (adding the firewall rule)")
+    connect = sub.add_parser("connect", help="use a GPU machine from here and register homerig with Claude Code")
+    connect.add_argument("url", nargs="?", help="the GPU machine, as printed by `homerig share`; omit for this computer")
+    connect.add_argument("--token", help="the token printed by `homerig share`")
+    connect.add_argument("--yes", action="store_true", help="answer yes to questions (registering with Claude Code)")
+    mcp = sub.add_parser("mcp", help="MCP server for Claude Code (Claude Code starts this)")
+    mcp.add_argument("--root", help="project folder files are read from (default: current folder)")
     setup = sub.add_parser("setup", help="pick models for this hardware and pull them")
     setup.add_argument("--preset", choices=["standard", "uncensored"], default="standard")
     setup.add_argument("--yes", action="store_true", help="don't ask for confirmation")
@@ -35,6 +47,10 @@ def main(argv=None):
     doc = sub.add_parser("doctor", help="check that everything works")
     doc.add_argument("--json", action="store_true", help="machine-readable output, for agents and bug reports")
     a = ap.parse_args(argv)
+
+    if a.cmd == "mcp":  # stdout carries the protocol; nothing else may print to it
+        from .mcp_server import main as mcp_main
+        return mcp_main(a.root)
     if sys.stdout:  # None under pythonw (hidden autostart)
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
 
@@ -44,6 +60,10 @@ def main(argv=None):
     if a.cmd == "gateway":
         from .gateway import main as gateway
         return gateway()
+    if a.cmd in ("share", "connect"):
+        from . import remote
+        remote.ASSUME_YES = a.yes
+        return remote.share(a.host) if a.cmd == "share" else remote.connect(a.url, a.token)
     if a.cmd == "setup":
         from .setup_wizard import setup as run_setup
         return run_setup(a.preset, yes=a.yes, pull_models=not a.no_pull)
