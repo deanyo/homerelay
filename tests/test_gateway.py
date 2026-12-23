@@ -71,11 +71,56 @@ def test_models_advertise_real_context(server):
     assert main["context_length"] == gateway.CONFIG["orchestrator"]["num_ctx"]
 
 
-def test_ollama_and_lmstudio_probes_404(server):
-    for path in ("/api/tags", "/api/v0/models"):
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(server + path)
-        assert e.value.code == 404
+def test_lmstudio_probe_404s(server):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(server + "/api/v0/models")
+    assert e.value.code == 404
+
+
+def test_ollama_clients_see_an_ollama(server):
+    with urllib.request.urlopen(server + "/") as r:
+        assert r.read() == b"Ollama is running"
+
+
+def test_model_management_is_refused(server):
+    status, body = post(server + "/api/pull", {"model": "llama3"})
+    assert status == 403 and "on the PC" in body
+
+
+def test_ollama_api_chat_refused_while_gaming(server, monkeypatch):
+    from homerig import arbiter
+    monkeypatch.setattr(gateway, "gpu_state", lambda: None)
+    monkeypatch.setattr(arbiter, "scan_games", lambda: ["Wow.exe"])
+    status, body = post(server + "/api/chat", {"model": "homerig", "messages": [{"role": "user", "content": "hi"}]})
+    assert status == 503 and "Wow.exe" in json.loads(body)["error"] and "yourself" not in body
+
+
+def test_ollama_api_chat_streams_ndjson(server, monkeypatch):
+    monkeypatch.setattr(gateway, "gpu_state", lambda: None)
+    sent = {}
+
+    def fake_watched(path, payload):
+        sent.update(payload, path=path)
+        yield {"message": {"content": "hi"}, "done": False}
+        yield {"message": {"content": ""}, "done": True, "eval_count": 1}
+    monkeypatch.setattr(gateway, "watched", fake_watched)
+    status, body = post(server + "/api/chat", {"model": "homerig", "keep_alive": -1,
+                                               "messages": [{"role": "user", "content": "hi"}]})
+    lines = [json.loads(x) for x in body.splitlines()]
+    assert status == 200 and lines[-1]["done"] and sent["path"] == "/api/chat"
+    assert sent["model"] == gateway.CONFIG["orchestrator"]["model"] and sent["keep_alive"] != -1
+
+
+def test_own_tailnet_devices_get_in_without_a_token(monkeypatch):
+    def fake_run(cmd, **kw):
+        out = {"status": {"Self": {"UserID": 7}},
+               "whois": {"Node": {"User": 7 if cmd[2] == "100.1.1.1" else 9, "Tags": None}}}[cmd[1]]
+        return type("P", (), {"stdout": json.dumps(out)})()
+    monkeypatch.setattr(gateway.subprocess, "run", fake_run)
+    gateway._owners.clear()
+    assert gateway.my_device("100.1.1.1")
+    assert not gateway.my_device("100.2.2.2")      # someone else's device shared into the tailnet
+    assert not gateway.my_device("192.168.1.20")   # LAN: token only
 
 
 def test_chat_non_stream(server, monkeypatch):

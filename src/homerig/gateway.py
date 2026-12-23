@@ -1,6 +1,7 @@
 """homerig gateway: a GPU-aware, OpenAI-compatible front for Ollama.
 
-`homerig mcp`, houtini-lm or anything OpenAI-compatible talks to this instead of Ollama:
+`homerig mcp`, houtini-lm, anything OpenAI-compatible, and anything that speaks Ollama's own API (point
+OLLAMA_HOST at it) talks to this instead of Ollama:
 
   - model "homerig" routes per request: the main model if it fits in free VRAM, else the light one, else an
     instant 503 so the caller (e.g. Claude) does the job itself instead of waiting.
@@ -8,7 +9,9 @@
     starting mid-answer stops the answer and unloads the models.
   - streams under a watchdog: a model that never starts, crawls or runs past the deadline is cut off, before
     the response starts (503) or mid-stream (an SSE error chunk, which clients treat as truncated).
-  - one generation at a time (there is one GPU); bearer-token auth on any listener beyond localhost.
+  - OpenAI requests run one at a time (there is one GPU); Ollama-API requests queue in Ollama as usual.
+  - beyond localhost, a request needs the bearer token, or must come from a device on your own tailnet
+    (`tailscale whois`), since Ollama clients have no way to send a token.
   - logs outcomes, timings and token counts to gateway.jsonl, never prompts or answers.
 
 Run:  homerig gateway            (listens on config gateway.host:port, default 127.0.0.1:11435)
@@ -17,6 +20,7 @@ Run:  homerig gateway            (listens on config gateway.host:port, default 1
 import json
 import os
 import secrets
+import subprocess
 import sys
 import threading
 import time
@@ -36,6 +40,10 @@ TIERS = ("orchestrator", "orchestrator_light")
 GPU_LOCK = threading.Lock()
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 LOG = LOGS / "gateway.jsonl"
+OLLAMA_READ = {"/api/tags", "/api/ps", "/api/version"}           # GET, passed straight through
+OLLAMA_RUN = {"/api/chat", "/api/generate", "/api/embed", "/api/embeddings"}  # go through the GPU checks
+OLLAMA_MANAGE = {"/api/pull", "/api/push", "/api/create", "/api/copy", "/api/delete"}  # only on the PC itself
+_owners = {}  # tailnet IP -> (is one of my devices, when checked)
 
 
 class Yielded(GpuStall):
@@ -142,7 +150,12 @@ def ollama_stream(body, model, keep):
     payload = {"model": model, "stream": True, "think": False, "keep_alive": keep, "options": opts,
                "messages": [{"role": m.get("role", "user"), "content": flatten(m.get("content"))}
                             for m in body.get("messages", [])]}
-    req = urllib.request.Request(CONFIG["ollama_url"] + "/api/chat", json.dumps(payload).encode(),
+    yield from watched("/api/chat", payload)
+
+
+def watched(path, payload):
+    """Stream an Ollama endpoint, raising GpuStall if it never starts, crawls, overruns or must yield to a game."""
+    req = urllib.request.Request(CONFIG["ollama_url"] + path, json.dumps(payload).encode(),
                                  {"Content-Type": "application/json"})
     wd = CONFIG["watchdog"]
     tokens, first, start, checked = 0, None, time.time(), time.time()
@@ -208,13 +221,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(status, {"error": {"message": message, "type": kind, **extra}})
 
     def authorised(self):
-        # Requests on the loopback listener come from this machine; anything else needs the token.
+        # Requests on the loopback listener come from this machine; anything else needs the token or must come
+        # from one of the owner's own devices on the tailnet.
         if self.server.server_address[0] in LOOPBACK:
             return True
         sent = self.headers.get("Authorization", "")
         if secrets.compare_digest(sent.encode(), f"Bearer {token()}".encode()):
             return True
-        self.error(401, "missing or wrong bearer token", "auth")
+        if my_device(self.client_address[0]):
+            return True
+        self.error(401, "missing or wrong bearer token (or connect from one of your own devices on Tailscale)", "auth")
         return False
 
     def read_body(self):
@@ -250,9 +266,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, health())
         elif path == "/stats":
             self.send_json(200, summary())
+        elif path in OLLAMA_READ:
+            self.relay("GET", path)
+        elif path == "" or path == "/":
+            self.send_text("Ollama is running")  # what Ollama answers, and what Ollama clients probe for
         else:
-            # Includes LM Studio's /api/v0/models and Ollama's /api/tags: answering 404 makes
-            # houtini-lm fall through to /v1/models, where we advertise the real context size.
             self.error(404, "not found", "not_found")
 
     def do_POST(self):
@@ -261,6 +279,11 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/")
         if path in ("/pause", "/resume"):
             return self.pause_resume(path)
+        if path in OLLAMA_MANAGE:
+            return self.send_json(403, {"error": "manage models on the PC itself (ollama pull/rm there), not through homerig"})
+        if path in OLLAMA_RUN or path == "/api/show":
+            body = self.read_body()
+            return None if body is None else self.ollama(path, body)
         if path not in ("/v1/chat/completions", "/v1/embeddings"):
             return self.error(404, "not found", "not_found")
         body = self.read_body()
@@ -278,6 +301,83 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             arbiter.generating.clear()
             GPU_LOCK.release()
+
+    def send_text(self, text):
+        data = text.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def relay(self, method, path, body=None, timeout=30):
+        """Pass a request to Ollama unchanged and send back its answer."""
+        req = urllib.request.Request(CONFIG["ollama_url"] + path, json.dumps(body).encode() if body is not None else None,
+                                     {"Content-Type": "application/json"}, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                self.send_json(r.status, json.load(r))
+        except urllib.error.HTTPError as e:
+            text = e.read().decode(errors="replace")[:500]
+            try:
+                self.send_json(e.code, json.loads(text))
+            except ValueError:
+                self.send_json(e.code, {"error": text})
+        except (OSError, ValueError) as e:
+            self.send_json(502, {"error": f"ollama unreachable: {e}"})
+
+    def ollama(self, path, body):
+        """Ollama's own API, for clients pointed here with OLLAMA_HOST. Running a model goes through the same GPU
+        checks as everything else; errors use Ollama's {"error": "..."} shape."""
+        if path == "/api/show":
+            return self.relay("POST", path, body)
+        model, keep = route(body.get("model") or "")
+        if model is None:
+            log({"outcome": "busy", "api": "ollama", "reason": keep})
+            return self.send_json(503, {"error": keep.replace(" Do this task yourself.", "")})
+        body["model"], body["keep_alive"] = model, keep  # our keep_alive, so a client can't pin VRAM a game needs
+        if any(CONFIG[t]["model"] == model for t in TIERS):  # same num_ctx as homerig's own use: one loaded copy
+            body.setdefault("options", {}).setdefault("num_ctx", context_for(model))
+        start = time.time()
+        if path in ("/api/embed", "/api/embeddings") or body.get("stream") is False:
+            log({"outcome": "ok", "api": "ollama", "path": path, "model": model})
+            return self.relay("POST", path, body, timeout=GW["deadline_s"])
+        body["stream"] = True
+        arbiter.generating.set()
+        started, final = False, {}
+        try:
+            for chunk in watched(path, body):
+                chunk.pop("_ttft", None)
+                if not started:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/x-ndjson")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    started = True
+                self.wfile.write((json.dumps(chunk) + "\n").encode())
+                self.wfile.flush()
+                if chunk.get("done"):
+                    final = chunk
+        except GpuStall as e:
+            msg = str(e).replace(" Do this task yourself.", "")
+            log({"outcome": "yielded" if isinstance(e, Yielded) else "stall", "api": "ollama", "model": model, "reason": msg})
+            if isinstance(e, Yielded):
+                unload_except(None, gpu_state())
+            if not started:
+                return self.send_json(503, {"error": msg})
+            self.wfile.write((json.dumps({"error": msg}) + "\n").encode())
+            return
+        except (urllib.error.HTTPError, OSError, ValueError) as e:
+            msg = e.read().decode(errors="replace")[:300] if isinstance(e, urllib.error.HTTPError) else str(e)
+            log({"outcome": "upstream_error", "api": "ollama", "model": model, "reason": msg})
+            if not started:
+                return self.send_json(502, {"error": f"ollama: {msg}"})
+            self.wfile.write((json.dumps({"error": f"ollama: {msg}"}) + "\n").encode())
+            return
+        finally:
+            arbiter.generating.clear()
+        log({"outcome": "ok", "api": "ollama", "path": path, "model": model, "s": round(time.time() - start, 1),
+             "prompt_tokens": final.get("prompt_eval_count", 0), "completion_tokens": final.get("eval_count", 0)})
 
     def pause_resume(self, path):
         body = self.read_body()
@@ -385,6 +485,26 @@ class Handler(BaseHTTPRequestHandler):
     def sse(self, obj):
         self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
         self.wfile.flush()
+
+
+def my_device(ip):
+    """True if ip is one of the gateway owner's own devices on their tailnet (same Tailscale user, not a tagged or
+    shared node). Lets Ollama clients, which can't send a token, in from your own laptop and nobody else's."""
+    if not GW.get("trust_own_devices", True) or not ip.startswith("100."):
+        return False
+    known = _owners.get(ip)
+    if known and time.time() - known[1] < 300:
+        return known[0]
+    ok = False
+    try:
+        run = lambda *a: json.loads(subprocess.run(["tailscale", *a, "--json"], capture_output=True, text=True,  # noqa: E731
+                                                   timeout=5).stdout)
+        me, peer = run("status")["Self"]["UserID"], run("whois", ip)["Node"]
+        ok = peer.get("User") == me and not peer.get("Tags")
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        ok = False
+    _owners[ip] = (ok, time.time())
+    return ok
 
 
 def health():
