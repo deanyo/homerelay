@@ -403,7 +403,7 @@ def summary(path=None, days=None):
             e = json.loads(line)
         except ValueError:
             continue
-        if e.get("ts", "") < since or e.get("outcome") in ("paused", "resumed"):
+        if e.get("ts", "") < since or e.get("outcome") in ("paused", "resumed", "released", "recovered"):
             continue
         out["requests"] += 1
         kind = e.get("outcome")

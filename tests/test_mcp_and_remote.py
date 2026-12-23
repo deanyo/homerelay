@@ -53,7 +53,7 @@ def test_local_task_reads_files_here_and_returns_the_answer(monkeypatch, tmp_pat
     monkeypatch.setattr(mcp_server, "request", request)
     res = rpc("tools/call", {"name": "local_task", "arguments": {"task": "summarise", "paths": ["log.txt"]}},
               root=tmp_path)["result"]
-    assert not res["isError"] and res["content"][0]["text"].startswith("Disk is full.")
+    assert not res["isError"] and res["content"][0]["text"].startswith("status: ok\nDisk is full.")
     assert "ERROR disk full" in sent["messages"][1]["content"]
     assert "[homerig: qwen3:14b" in res["content"][0]["text"]
 
@@ -68,7 +68,7 @@ def test_files_outside_the_project_are_skipped(monkeypatch, tmp_path):
 def test_busy_gpu_tells_claude_to_do_it(monkeypatch):
     fake_gateway(monkeypatch, (200, {"ok": True, "route": None, "reason": "local GPU busy (0.5 GB free)"}))
     res = rpc("tools/call", {"name": "local_task", "arguments": {"task": "x"}})["result"]
-    assert res["isError"] and "Do this task yourself" in res["content"][0]["text"]
+    assert res["isError"] and res["content"][0]["text"].startswith("status: busy")
 
 
 def test_unreachable_machine_tells_claude_to_do_it(monkeypatch):
@@ -163,3 +163,26 @@ def test_truncation_says_which_lines_were_seen(tmp_path):
     text, notes = mcp_server.read_files(["big.log"], tmp_path, budget_chars=20_000)
     assert len(text) < 21_000
     assert notes and "saw lines 1-" in notes[0] and "of 2000" in notes[0]
+
+
+def test_pause_works_without_a_running_gateway(monkeypatch, capsys):
+    from homerig import arbiter
+    monkeypatch.setattr(mcp_server, "request", lambda *a, **k: (0, "connection refused"))
+    monkeypatch.setitem(remote.config.CONFIG, "remote", {"url": None, "token": None})
+    assert remote.pause(30) == 0 and arbiter.paused()
+    assert remote.resume() == 0 and arbiter.paused() is None
+
+
+def test_gpu_status_explains_a_refusal(monkeypatch):
+    fake_gateway(monkeypatch, (200, {"ok": True, "route": None, "state": "gaming", "policy": "gaming_first",
+                                     "games": ["Wow.exe"], "reason": "a game is running (Wow.exe). Do this task yourself.",
+                                     "gpu": {"name": "RTX", "free": 6000, "total": 16000, "util": 90}}))
+    text = rpc("tools/call", {"name": "gpu_status", "arguments": {}})["result"]["content"][0]["text"]
+    assert "gaming (Wow.exe)" in text and "refused" in text and ".." not in text
+
+
+def test_answer_cut_by_max_tokens_is_partial(monkeypatch):
+    fake_gateway(monkeypatch, HEALTHY, (200, {"model": "qwen3:8b", "usage": {"prompt_tokens": 10},
+                                              "choices": [{"finish_reason": "length", "message": {"content": "half"}}]}))
+    text = rpc("tools/call", {"name": "local_task", "arguments": {"task": "x"}})["result"]["content"][0]["text"]
+    assert text.startswith("status: partial") and "max_tokens" in text

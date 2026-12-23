@@ -16,7 +16,7 @@
           "game_folders": ["steamapps/common", "Epic Games/", "GOG Games", "GOG Galaxy/Games", "XboxGames",
                            "Riot Games/League of Legends", "Riot Games/VALORANT", "EA Games", "Ubisoft Game Launcher/games",
                            "World of Warcraft", "Overwatch", "Diablo IV", "Call of Duty"],
-          "ignore": ["wallpaper32.exe", "wallpaper64.exe", "webwallpaper32.exe", "ui32.exe", "steamwebhelper.exe",
+          "ignore": ["WowVoiceProxy.exe", "wallpaper32.exe", "wallpaper64.exe", "webwallpaper32.exe", "ui32.exe", "steamwebhelper.exe",
                      "UnityCrashHandler64.exe", "UnityCrashHandler32.exe", "CrashReportClient.exe"]},
   "watchdog": {"first_token_s": 150, "warmup_tokens": 24, "min_tps": 3},
   "quota_cooldown_min": 60,

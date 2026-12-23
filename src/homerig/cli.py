@@ -6,6 +6,9 @@
   homerig share            make the gateway reachable from your other devices over Tailscale
   homerig connect [URL]    point this computer at a GPU machine and register homerig with Claude Code
   homerig mcp              MCP server for Claude Code (started by Claude Code, not by you)
+  homerig status           what the GPU is doing, whether it would take work, and totals so far
+  homerig pause [--for M]  stop all local work and unload models (optionally for M minutes)
+  homerig resume           start taking work again
   homerig setup            pick models for this hardware and pull them
   homerig doctor           check Ollama, models, logins, GPU and gateway
 """
@@ -40,6 +43,10 @@ def main(argv=None):
     connect.add_argument("--yes", action="store_true", help="answer yes to questions (registering with Claude Code)")
     mcp = sub.add_parser("mcp", help="MCP server for Claude Code (Claude Code starts this)")
     mcp.add_argument("--root", help="project folder files are read from (default: current folder)")
+    sub.add_parser("status", help="what the GPU is doing and whether it would take work")
+    pause = sub.add_parser("pause", help="stop local work and unload models")
+    pause.add_argument("--for", dest="minutes", type=float, help="resume by itself after this many minutes")
+    sub.add_parser("resume", help="start taking work again")
     setup = sub.add_parser("setup", help="pick models for this hardware and pull them")
     setup.add_argument("--preset", choices=["standard", "uncensored"], default="standard")
     setup.add_argument("--yes", action="store_true", help="don't ask for confirmation")
@@ -64,6 +71,9 @@ def main(argv=None):
         from . import remote
         remote.ASSUME_YES = a.yes
         return remote.share(a.host) if a.cmd == "share" else remote.connect(a.url, a.token)
+    if a.cmd in ("status", "pause", "resume"):
+        from . import remote
+        return remote.status() if a.cmd == "status" else remote.pause(a.minutes) if a.cmd == "pause" else remote.resume()
     if a.cmd == "setup":
         from .setup_wizard import setup as run_setup
         return run_setup(a.preset, yes=a.yes, pull_models=not a.no_pull)

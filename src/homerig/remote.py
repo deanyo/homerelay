@@ -240,3 +240,56 @@ def connect(url=None, tok=None):
     print(f"Connected to {target}: " + (f"{g['name']}, {g['free'] / 1024:.1f} GB free." if g else "GPU readings unavailable."))
     register_with_claude()
     return 0
+
+
+# --- status / pause / resume (work from either machine) ----------------------------
+
+def where():
+    url = (config.CONFIG.get("remote") or {}).get("url")
+    return f"the GPU machine at {url}" if url else "this computer"
+
+
+def status():
+    from .mcp_server import describe, request
+    code, health = request("/health", timeout=8)
+    if code != 200:
+        print(f"Can't get the status of {where()}: {health if code == 0 else f'{code} {health}'}")
+        return 1
+    print(f"homerig {health.get('version', '?')} on {where()}")
+    print("  " + describe(health))
+    code, s = request("/stats", timeout=8)
+    if code == 200 and s.get("requests"):
+        print(f"  So far: {s['requests']} requests, {s['ok']} done on the GPU, {s['refused_busy']} refused while "
+              f"busy, {s['stopped']} stopped part-way, {s['too_large']} too large, {s['errors']} errors.")
+        if s["ok"]:
+            models = ", ".join(f"{m} x{n}" for m, n in s["models"].items())
+            print(f"  The local model read {s['prompt_tokens']:,} tokens and wrote {s['completion_tokens']:,} "
+                  f"in {s['local_seconds']:.0f}s of GPU time ({models}).")
+    return 0
+
+
+def pause(minutes=None):
+    from . import arbiter
+    from .mcp_server import request
+    code, body = request("/pause", {"minutes": minutes}, timeout=10)
+    if code == 200:
+        print(f"Paused on {where()}: {body['reason']}. Models were unloaded. `homerig resume` to start again.")
+        return 0
+    if code == 0 and not (config.CONFIG.get("remote") or {}).get("url"):
+        print(f"Paused: {arbiter.pause(minutes)}. (The gateway isn't running; it will start paused.)")
+        return 0
+    print(f"Couldn't pause {where()}: {body}")
+    return 1
+
+
+def resume():
+    from . import arbiter
+    from .mcp_server import request
+    code, body = request("/resume", {}, timeout=10)
+    if code == 200 or (code == 0 and not (config.CONFIG.get("remote") or {}).get("url")):
+        if code == 0:
+            arbiter.resume()
+        print(f"Resumed on {where()}.")
+        return 0
+    print(f"Couldn't resume {where()}: {body}")
+    return 1

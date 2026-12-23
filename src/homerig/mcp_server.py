@@ -26,11 +26,14 @@ CHARS_PER_TOKEN = 3.5
 
 TOOLS = [
     {"name": "local_task",
-     "description": ("Run a self-contained task on the user's own GPU with a local model, free and without using "
-                     "your context. Best for bulky, low-judgement work: summarising logs or long files, extracting "
-                     "facts, first drafts, boilerplate. Pass file paths rather than pasting contents; they're read "
-                     "from disk and only the result comes back. Check important output yourself. If the GPU is busy "
-                     "or unreachable the tool says so straight away: do the task yourself then."),
+     "description": ("Run a self-contained task on the user's own GPU with a smaller local model, free and without "
+                     "using your context. Good for bulky, low-judgement work: finding errors in logs, summarising "
+                     "long files, mapping what calls what, reading test output, first drafts and boilerplate. Pass "
+                     "file paths rather than pasting contents; they're read from disk and only the result comes "
+                     "back. The local model is weaker than you: verify anything you act on, and keep judgement "
+                     "calls and important edits for yourself. The first line of the result is a status: ok, "
+                     "partial (input or answer was cut), busy (the user is gaming or the GPU is full), "
+                     "unreachable or error. On anything but ok or partial, do the task yourself."),
      "inputSchema": {"type": "object", "required": ["task"], "properties": {
          "task": {"type": "string", "description": "What to do, with any constraints. The local model sees nothing else."},
          "paths": {"type": "array", "items": {"type": "string"},
@@ -74,17 +77,20 @@ def request(path, body=None, timeout=10):
 def unreachable(detail):
     url, _ = gateway()
     where = "your GPU machine" if (CONFIG.get("remote") or {}).get("url") else "the local homerig gateway"
-    return (f"Can't reach {where} at {url} ({detail}). It may be off, asleep or not running `homerig gateway`. "
-            "Do this task yourself.")
+    return (f"status: unreachable\nCan't reach {where} at {url} ({detail}). It may be off, asleep or not running "
+            "`homerig gateway`. Do this task yourself.")
 
 
 def error_text(status, body):
     msg = body.get("error", {}).get("message") if isinstance(body, dict) else str(body)
     if status == 401:
-        return "homerig rejected the access token. Run `homerig connect` again with the token from `homerig share`."
+        return ("status: error\nhomerig rejected the access token. Run `homerig connect` again with the token from "
+                "`homerig share`.")
     if status == 503:
-        return f"Your GPU is busy right now ({msg}). Do this task yourself."
-    return f"homerig gateway error {status}: {msg}"
+        return f"status: busy\n{msg}"
+    if status == 413:
+        return f"status: error\n{msg} Send fewer or smaller files, or split the task."
+    return f"status: error\nhomerig gateway error {status}: {msg}"
 
 
 def read_files(paths, root, budget_chars):
@@ -123,7 +129,7 @@ def local_task(args, root):
     if status != 200:
         return error_text(status, health), True
     if not health.get("route"):
-        return f"Your GPU is busy right now ({health.get('reason')}). Do this task yourself.", True
+        return f"status: busy\n{health.get('reason')}", True
     max_tokens = int(args.get("max_tokens") or 1500)
     budget = int((health.get("context") or 12288) * CHARS_PER_TOKEN) - len(args["task"]) - int(max_tokens * CHARS_PER_TOKEN) - 2000
     files, notes = read_files(args.get("paths") or [], root, max(budget, 4000))
@@ -138,10 +144,18 @@ def local_task(args, root):
         return unreachable(body), True
     if status != 200:
         return error_text(status, body), True
-    answer = body["choices"][0]["message"]["content"].strip()
-    footer = f"[homerig: {body.get('model', '?').split('/')[-1]}, {time.time() - start:.1f}s"
-    footer += f", {len(args.get('paths') or []) - len([n for n in notes if n.startswith('skipped')])} file(s)]"
-    return answer + "\n\n" + footer + ("\n" + "\n".join(notes) if notes else ""), False
+    choice = body["choices"][0]
+    answer = choice["message"]["content"].strip()
+    if choice.get("finish_reason") == "length":
+        notes.append(f"the answer hit max_tokens ({max_tokens}) and stops mid-way; call again with a higher "
+                     "max_tokens or a narrower task")
+    partial = any(n.startswith(("truncated", "skipped", "the answer")) for n in notes)
+    usage = body.get("usage") or {}
+    sent = len(args.get("paths") or []) - len([n for n in notes if n.startswith("skipped")])
+    footer = (f"[homerig: {body.get('model', '?').split('/')[-1]} on your GPU, {time.time() - start:.1f}s, "
+              f"{sent} file(s), {usage.get('prompt_tokens', '?')} tokens read locally]")
+    return (f"status: {'partial' if partial else 'ok'}\n{answer}\n\n{footer}"
+            + ("\n" + "\n".join(notes) if notes else "")), False
 
 
 def gpu_status():
@@ -150,11 +164,18 @@ def gpu_status():
         return unreachable(health), True
     if status != 200:
         return error_text(status, health), True
+    return describe(health), False
+
+
+def describe(health):
+    """One paragraph on what the GPU machine is doing, shared with `homerig status`."""
     g = health.get("gpu")
-    gpu_line = (f"{g['name']}: {g['free'] / 1024:.1f} of {g['total'] / 1024:.0f} GB free, {g['util']}% busy" if g
+    gpu_line = (f"{g['name']}: {g['free'] / 1024:.1f} of {g['total'] / 1024:.0f} GB free, {g['util']}% load" if g
                 else "GPU readings unavailable")
-    route = f"local_task would use {health['route'].split('/')[-1]}" if health.get("route") else f"busy: {health.get('reason')}"
-    return f"{gpu_line}. {route}.", False
+    route = (f"local_task would use {health['route'].split('/')[-1]}" if health.get("route")
+             else f"local_task would be refused: {(health.get('reason') or '').rstrip('.')}")
+    state = health.get("state", "?") + (f" ({', '.join(health['games'])})" if health.get("games") else "")
+    return f"{gpu_line}. State: {state}, policy {health.get('policy', '?')}. {route}."
 
 
 def handle(msg, root):
