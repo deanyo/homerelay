@@ -53,6 +53,8 @@ homerelay is tuned for the kind of card most people already have, with 8 to 16 G
 
 `/uncensored` keeps everything on your machine, with no reviews or cloud workers. `homerelay setup --preset uncensored` installs [abliterated](https://huggingface.co/blog/mlabonne/abliteration) models, which have had their refusal behaviour removed.
 
+Slash commands like this only exist in homerelay's own chat. When Claude Code uses your GPU through the gateway, Claude is in charge: it reads your prompt, decides what to send to the local model and sees the result. So that route is never fully private, even with uncensored models installed.
+
 <img src="docs/uncensored.svg" alt="Uncensored mode and /stats" width="100%">
 
 ### Claude Code offload

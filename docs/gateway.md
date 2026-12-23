@@ -35,6 +35,12 @@ To get Claude to use it consistently, add a line like this to your project's `CL
 
 Every request is logged to `logs/gateway.jsonl` in the homerelay folder.
 
+## What it doesn't do
+
+The gateway only runs local models. It never calls Claude or Codex itself, so there's no review, no cloud fallback and no quota use on this path. When the GPU is busy, the job goes back to Claude Code instead.
+
+homerelay's chat commands (`/uncensored`, `/review`, `/cd` and so on) don't apply here. The gateway uses whatever models your config names, uncensored ones included. But Claude Code sees everything it sends and receives, so this path isn't private the way `/uncensored` in homerelay's own chat is. Claude will also decline to pass along requests it won't handle itself.
+
 ## Settings
 
 | Key | Default | |
