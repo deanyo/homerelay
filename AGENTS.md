@@ -16,12 +16,12 @@ To *install* homerelay for a user, follow [SETUP.md](SETUP.md). This file covers
 
 ## Rules
 
-- **Never introduce paid API usage.** Cloud calls go only through the `claude` / `codex` CLIs on subscription logins.
+- Never introduce paid API usage. Cloud calls go only through the `claude` / `codex` CLIs on subscription logins.
   - Keep `child_env()` stripping `PAID_ENV`.
   - Keep `forced_login_method="chatgpt"` for Codex.
   - Never pass `--bare` to `claude`: it switches auth to API keys.
-- **Fail fast and fall back.** Anything that can hang (local generation, CLIs) needs a timeout and a fallback path. A busy GPU or an exhausted subscription is normal operation, not an error.
-- **No personal paths or model choices in shipped defaults.** User-specific values belong in the user's `config.json`.
+- Anything that can hang (local generation, CLIs) needs a timeout and a fallback. A busy GPU or a used-up subscription happens all the time, so treat it as a normal case.
+- No personal paths or model choices in shipped defaults. User-specific values belong in the user's `config.json`.
 - Stdlib first. Runtime dependencies are `rich`, `prompt_toolkit` and `psutil`. Think hard before adding another.
 - Keep Windows working: it's the primary platform. Guard platform-specific code with `sys.platform`.
 

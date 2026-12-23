@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "homerelay"
 dynamic = ["version"]
-description = "Local-first orchestration over Ollama, with your Claude/ChatGPT subscriptions as workers and reviewers. Never paid APIs."
+description = "Terminal chat that runs a local model through Ollama and hands bigger jobs to Claude Code or the Codex CLI on your existing subscriptions."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
