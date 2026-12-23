@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest  # noqa: E402
 
-from homerig import engine  # noqa: E402
+from homerig import arbiter, engine  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +19,12 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(engine, "gpu_state", lambda: None)
     monkeypatch.setattr(engine, "installed", lambda model: True)
     monkeypatch.setattr(engine, "unload_except", lambda *a: None)
+    # No real process scan (a game running on the dev machine would change results) and no stale state.
+    monkeypatch.setattr(arbiter, "scan_games", lambda: [])
+    monkeypatch.setattr(arbiter, "PAUSE_FILE", tmp_path / "paused")
+    monkeypatch.setitem(arbiter._scan, "at", 0.0)
+    monkeypatch.setitem(arbiter._scan, "last_seen", 0.0)
+    arbiter._load.clear()
 
     def no_cli(*a, **k):
         raise AssertionError("a test reached a real subscription CLI")

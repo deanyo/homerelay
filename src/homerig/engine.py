@@ -24,7 +24,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import files, gpu
+from . import arbiter, files, gpu
 from .config import CONFIG, LOGS
 
 QUOTA_FILE = LOGS / "quota.json"
@@ -107,6 +107,10 @@ class GpuSkipped(GpuStall):
     """The GPU was busy and gpu.when_busy is "skip", so the turn wasn't attempted."""
 
 
+class StreamIncomplete(GpuStall):
+    """Ollama's stream ended without its final "done" chunk, so the answer may be cut short."""
+
+
 WHEN_BUSY = ("light", "cloud", "skip", "main")
 
 
@@ -122,7 +126,8 @@ def ollama_chat(tier, messages, tools=None, progress=None, keep_alive=None, craw
                                  {"Content-Type": "application/json"})
     content, thinking, calls, tokens = [], [], [], 0
     start = time.time()
-    first = None
+    first, done, checked = None, False, start
+    arbiter.generating.set()
     try:
         # The socket timeout bounds the wait for the first chunk (which includes loading the model).
         with urllib.request.urlopen(req, timeout=wd["first_token_s"]) as r:
@@ -143,7 +148,15 @@ def ollama_chat(tier, messages, tools=None, progress=None, keep_alive=None, craw
                     progress(tokens, tps)
                 if crawl_abort and tokens > wd["warmup_tokens"] and tps < wd["min_tps"]:
                     raise GpuStall(f"{short_name(cfg['model'])} crawling at {tps:.1f} tok/s")
+                if now - start > CONFIG["timeout_s"]:
+                    raise GpuStall(f"{short_name(cfg['model'])} still going after {CONFIG['timeout_s']}s")
+                if now - checked > 2:
+                    checked = now
+                    why = arbiter.should_stop()
+                    if why:
+                        raise GpuStall(why)
                 if chunk.get("done"):
+                    done = True
                     break
     except TimeoutError:
         raise GpuStall(f"{short_name(cfg['model'])} gave no output in {int(time.time() - start)}s")
@@ -151,6 +164,10 @@ def ollama_chat(tier, messages, tools=None, progress=None, keep_alive=None, craw
         if isinstance(e.reason, TimeoutError):
             raise GpuStall(f"{short_name(cfg['model'])} gave no output in {int(time.time() - start)}s")
         raise
+    finally:
+        arbiter.generating.clear()
+    if not done:
+        raise StreamIncomplete(f"{short_name(cfg['model'])} stopped mid-answer (Ollama closed the stream)")
     out = {"role": "assistant", "content": "".join(content)}
     if calls:
         out["tool_calls"] = calls
@@ -223,10 +240,18 @@ def installed(model):
         return False
 
 
+def cli(name):
+    """Path to a subscription CLI, or CallFailed if it isn't installed (so fallback moves on)."""
+    path = shutil.which(name)
+    if not path:
+        raise CallFailed(f"{name} CLI isn't installed")
+    return path
+
+
 def run_codex(prompt, workdir, model=None):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "last.txt"
-        cmd = [shutil.which("codex"), "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
+        cmd = [cli("codex"), "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
                "-C", str(workdir), "-o", str(out)]
         if not paid_api_allowed():
             # Fails cleanly at the ChatGPT plan's limit instead of falling back to API billing.
@@ -246,8 +271,12 @@ def run_codex(prompt, workdir, model=None):
 def run_claude(prompt, workdir, model):
     # --setting-sources user skips the project's hooks (e.g. a session-start report). Not --bare:
     # that switches auth to ANTHROPIC_API_KEY, i.e. metered billing.
-    cmd = [shutil.which("claude"), "-p", "--model", model, "--output-format", "json",
-           "--setting-sources", "user", "--allowedTools", *CONFIG["claude"]["allowed_tools"]]
+    # --allowedTools only pre-approves; --tools is what limits the worker to these tools, dontAsk denies
+    # anything else instead of prompting, and --strict-mcp-config with no --mcp-config loads no MCP servers.
+    allowed = CONFIG["claude"]["allowed_tools"]
+    cmd = [cli("claude"), "-p", "--model", model, "--output-format", "json", "--setting-sources", "user",
+           "--tools", ",".join(allowed), "--allowedTools", *allowed, "--permission-mode", "dontAsk",
+           "--strict-mcp-config"]
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8",
                        errors="replace", cwd=workdir, timeout=CONFIG["timeout_s"], env=child_env())
     try:
@@ -352,6 +381,9 @@ class Engine:
 
     # Cloud call with subscription fallback: preferred provider, then the other one.
     def cloud(self, prompt, prefer, role, trace):
+        if self.local_only:  # enforced here, not just by hiding tools: nothing leaves the machine
+            trace.append({"step": role, "failed": "local-only mode", "quota": False})
+            return None, None
         order = [prefer, "codex" if prefer == "claude" else "claude"]
         for p in order:
             if not self.quota.ok(p):
@@ -364,7 +396,7 @@ class Engine:
                               else run_codex(prompt, self.workdir, model))
                 trace.append({"step": role, "provider": p, "model": used, "s": round(time.time() - t, 1)})
                 return text, f"{p}:{used}"
-            except (CallFailed, subprocess.TimeoutExpired) as e:
+            except (CallFailed, subprocess.TimeoutExpired, OSError) as e:
                 quota = getattr(e, "quota", False)
                 trace.append({"step": role, "provider": p, "failed": str(e)[:300], "quota": quota})
                 if quota:
@@ -403,13 +435,19 @@ class Engine:
     def pick_tier(self):
         """Choose the orchestrator for this turn from current VRAM, or None to go straight to the cloud."""
         gpu = gpu_state()
+        verdict = arbiter.assess(gpu)
         # Called between turns, so heavy utilisation belongs to something else (usually a game).
-        busy = gpu is not None and gpu["util"] >= CONFIG["gpu"]["busy_util_pct"]
+        busy = verdict["busy"] or (gpu is not None and gpu["util"] >= CONFIG["gpu"]["busy_util_pct"])
         self.keep_alive = CONFIG["gpu"]["keep_alive_busy"] if busy else CONFIG["gpu"]["keep_alive"]
-        if fits("orchestrator", gpu):
-            return "orchestrator", None
-        free = f"{gpu['free'] / 1024:.1f} GB VRAM free"
         cloud_ok = not self.local_only and any(m is None for m in self.quota.status().values())
+        if verdict["yield"]:  # gaming_first with a game running, or paused: nothing local this turn
+            unload_except(None, gpu)
+            if cloud_ok:
+                return None, f"{verdict['reason']}; sending this turn to a subscription model"
+            raise GpuSkipped(f"{verdict['reason']}, so this turn was skipped. Try again later.")
+        if not verdict["busy"] and fits("orchestrator", gpu):
+            return "orchestrator", None
+        free = verdict["reason"] if gpu is None else f"{gpu['free'] / 1024:.1f} GB VRAM free"
         if self.when_busy == "skip":
             unload_except(None, gpu)
             raise GpuSkipped(f"GPU busy ({free}), so this turn was skipped (gpu.when_busy is 'skip'). Try again later.")
@@ -466,6 +504,8 @@ class Engine:
                     trace.append({"step": name, "model": "local files", "s": 0, "args": args})
                 elif name == "think_harder":
                     result = self.local_think(args.get("question", ""), trace)
+                elif name in ("delegate", "request_review") and name not in allowed:
+                    result = f"{name} isn't available in this mode. Answer with what you have."
                 elif name == "delegate" and delegations >= CONFIG["max_delegations"]:
                     result = "Delegation limit reached. Finish with what you have."
                 elif name == "delegate":
@@ -559,10 +599,13 @@ class Engine:
         result = {"answer": answer, "reviews": self.notes, "revised": revised, "trace": trace,
                   "seconds": round(time.time() - start, 1)}
         LOGS.mkdir(parents=True, exist_ok=True)
+        entry = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "review": f"{self.review_mode}:{self.reviewer}",
+                 "local_only": self.local_only, "seconds": result["seconds"], "revised": revised,
+                 "trace": [{k: v for k, v in t.items() if k != "args"} for t in trace]}
+        if CONFIG.get("log_content"):  # prompts and answers stay out of the log unless asked for
+            entry.update(task=task[:2000], workdir=self.workdir, answer=answer, reviews=self.notes)
         with (LOGS / "runs.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task[:2000],
-                                "workdir": self.workdir, "review": f"{self.review_mode}:{self.reviewer}",
-                                "local_only": self.local_only, **result}) + "\n")
+            f.write(json.dumps(entry) + "\n")
         return result
 
 

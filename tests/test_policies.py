@@ -10,6 +10,12 @@ BUSY = {"free": 9000, "util": 97, "ours": {}}  # too little room for the main mo
 FULL = {"free": 500, "util": 99, "ours": {}}   # no room for either
 
 
+@pytest.fixture(autouse=True)
+def vram_only(monkeypatch):
+    """These tests are about gpu.when_busy under VRAM pressure; test_arbiter covers games and load."""
+    monkeypatch.setitem(engine.CONFIG["gpu"], "policy", "performance")
+
+
 # --- paid APIs: off by default, opt-in only ------------------------------------------
 
 def test_paid_keys_stripped_by_default(monkeypatch):

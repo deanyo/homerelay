@@ -1,17 +1,21 @@
 """homerig gateway: a GPU-aware, OpenAI-compatible front for Ollama.
 
-MCP clients such as houtini-lm (or anything OpenAI-compatible) talk to this instead of Ollama:
+`homerig mcp`, houtini-lm or anything OpenAI-compatible talks to this instead of Ollama:
 
-  - model "homerig" routes per request: 14B if it fits in free VRAM, else 8B, else an instant
-    503 "GPU busy" so the caller (e.g. Claude) does the job itself instead of waiting.
-  - streams under relay's watchdog: a model that never starts or crawls is cut off, before
+  - model "homerig" routes per request: the main model if it fits in free VRAM, else the light one, else an
+    instant 503 so the caller (e.g. Claude) does the job itself instead of waiting.
+  - arbiter.py decides whether a game or a manual pause comes first (gpu.policy). With gaming_first, a game
+    starting mid-answer stops the answer and unloads the models.
+  - streams under a watchdog: a model that never starts, crawls or runs past the deadline is cut off, before
     the response starts (503) or mid-stream (an SSE error chunk, which clients treat as truncated).
-  - one generation at a time (there is one GPU); bearer-token auth when bound beyond localhost.
+  - one generation at a time (there is one GPU); bearer-token auth on any listener beyond localhost.
+  - logs outcomes, timings and token counts to gateway.jsonl, never prompts or answers.
 
 Run:  homerig gateway            (listens on config gateway.host:port, default 127.0.0.1:11435)
 """
 
 import json
+import os
 import secrets
 import sys
 import threading
@@ -20,24 +24,36 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, gpu
+from . import __version__, arbiter, gpu
 from .config import CONFIG, LOGS
-from .engine import GpuStall, fits, gpu_state, installed, ollama_up, unload_except
+from .engine import GpuStall, StreamIncomplete, fits, gpu_state, installed, ollama_up, unload_except
 
 GW = CONFIG["gateway"]
 VIRTUAL = "homerig"
 ALIASES = {VIRTUAL, "homerelay", "relay"}  # older names, kept so existing configs keep working
+TIERS = ("orchestrator", "orchestrator_light")
 GPU_LOCK = threading.Lock()
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 LOG = LOGS / "gateway.jsonl"
+CHARS_PER_TOKEN = 3.5  # rough, on the generous side for code and logs
+
+
+class Yielded(GpuStall):
+    """Stopped mid-answer because a game started or homerig was paused."""
+
+
+class Busy(Exception):
+    """Refused before starting; .reason says why."""
 
 
 def token():
-    """Bearer token, created once. Only enforced when listening beyond localhost."""
+    """Bearer token, created once. Only enforced on listeners beyond localhost."""
     path = LOGS / "gateway_token"
     if not path.exists():
         LOGS.mkdir(parents=True, exist_ok=True)
         path.write_text(secrets.token_urlsafe(24), encoding="utf-8")
+        if os.name == "posix":
+            path.chmod(0o600)
     return path.read_text(encoding="utf-8").strip()
 
 
@@ -47,24 +63,54 @@ def log(entry):
         f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **entry}) + "\n")
 
 
-def plan(requested, g):
+def context_for(model):
+    """The num_ctx a model runs with here: its tier's, so the chat UI and gateway share a loaded copy."""
+    return next((CONFIG[t]["num_ctx"] for t in TIERS if CONFIG[t]["model"] == model), GW["num_ctx"])
+
+
+def model_mib(model):
+    """Size on disk of an installed model in MiB (a floor for the VRAM it needs), or None."""
+    try:
+        with urllib.request.urlopen(CONFIG["ollama_url"] + "/api/tags", timeout=3) as r:
+            for m in json.load(r)["models"]:
+                if m["name"] in (model, model + ":latest"):
+                    return m.get("size", 0) // 2**20
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def plan(requested, g, verdict=None):
     """Where a request would go, without side effects: (ollama model, keep_alive) or (None, reason)."""
-    busy = g is not None and g["util"] >= CONFIG["gpu"]["busy_util_pct"]
+    verdict = verdict or arbiter.assess(g)
+    if verdict["yield"]:
+        return None, f"{verdict['reason']}. Do this task yourself."
+    busy = verdict["busy"] or (g is not None and g["util"] >= CONFIG["gpu"]["busy_util_pct"])
     keep = CONFIG["gpu"]["keep_alive_busy"] if busy else CONFIG["gpu"]["keep_alive"]
-    tiers = [t for t in ("orchestrator", "orchestrator_light") if requested in ALIASES or requested == CONFIG[t]["model"]]
-    if not tiers:  # a model outside homerig's tiers: pass through unchecked
+    free = f"{g['free'] / 1024:.1f} GB VRAM free" if g else "no GPU readings"
+    tiers = [t for t in TIERS if requested in ALIASES or requested == CONFIG[t]["model"]]
+    if not tiers:  # a model outside homerig's tiers: check its size, since we don't know its settings
+        if verdict["busy"]:
+            return None, f"{verdict['reason']}. Ask for model \"homerig\", or do this task yourself."
+        need = model_mib(requested)
+        room = g["free"] + sum(g["ours"].values()) if g else None
+        if room is not None and need and not g["ours"].get(requested) and room < need + CONFIG["gpu"]["headroom_mib"]:
+            return None, f"{requested} needs about {need / 1024:.1f} GB and the GPU has {free}. Do this task yourself."
         return requested, keep
     when_busy = CONFIG["gpu"].get("when_busy", "light")
+    squeezed = verdict["busy"] or not fits("orchestrator", g)
     if when_busy == "main" and requested in ALIASES:
         return CONFIG["orchestrator"]["model"], keep
-    if when_busy in ("skip", "cloud") and not fits("orchestrator", g):
+    if squeezed and when_busy in ("skip", "cloud"):
         tiers = []  # the gateway can't reach the cloud itself; the caller does the job instead
+    elif verdict["busy"]:
+        tiers = [t for t in tiers if t == "orchestrator_light"]
     for t in tiers:
         model = CONFIG[t]["model"]
         if fits(t, g) and (t == "orchestrator" or installed(model)):
             return model, keep
-    free = f"{g['free'] / 1024:.1f} GB" if g else "unknown"
-    return None, f"local GPU busy ({free} VRAM free, likely a game). Do this task yourself."
+    why = verdict["reason"] or "likely a game"
+    return None, f"local GPU busy ({free}; {why}). Do this task yourself."
 
 
 def route(requested):
@@ -84,11 +130,8 @@ def flatten(content):
 
 
 def ollama_stream(body, model, keep):
-    """Yield Ollama /api/chat chunks for an OpenAI request; raises GpuStall on stall or crawl."""
-    # Same num_ctx as the relay UI uses for this model, so switching between them doesn't force a reload.
-    ctx = next((CONFIG[t]["num_ctx"] for t in ("orchestrator", "orchestrator_light") if CONFIG[t]["model"] == model),
-               GW["num_ctx"])
-    opts = {"num_ctx": ctx}
+    """Yield Ollama /api/chat chunks for an OpenAI request; raises GpuStall on stall, crawl, deadline or yield."""
+    opts = {"num_ctx": context_for(model)}
     if body.get("temperature") is not None:
         opts["temperature"] = body["temperature"]
     if body.get("top_p") is not None:
@@ -102,8 +145,9 @@ def ollama_stream(body, model, keep):
     req = urllib.request.Request(CONFIG["ollama_url"] + "/api/chat", json.dumps(payload).encode(),
                                  {"Content-Type": "application/json"})
     wd = CONFIG["watchdog"]
-    tokens, first = 0, None
+    tokens, first, start, checked = 0, None, time.time(), time.time()
     try:
+        # Closing the connection (leaving this block early) makes Ollama stop generating.
         with urllib.request.urlopen(req, timeout=wd["first_token_s"]) as r:
             for line in r:
                 chunk = json.loads(line)
@@ -115,6 +159,14 @@ def ollama_stream(body, model, keep):
                 tps = (tokens - 1) / (now - first) if now > first else 0
                 if tokens > wd["warmup_tokens"] and tps < wd["min_tps"]:
                     raise GpuStall(f"local model crawling at {tps:.1f} tok/s (GPU contended). Do this task yourself.")
+                if now - start > GW["deadline_s"]:
+                    raise GpuStall(f"local model still going after {GW['deadline_s']}s. Do this task yourself.")
+                if now - checked > 2:
+                    checked = now
+                    why = arbiter.should_stop()
+                    if why:
+                        raise Yielded(f"{why}. Do this task yourself.")
+                chunk["_ttft"] = round(first - start, 2)
                 yield chunk
                 if chunk.get("done"):
                     return
@@ -122,6 +174,11 @@ def ollama_stream(body, model, keep):
         if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
             raise GpuStall("local model gave no output in time (GPU contended). Do this task yourself.")
         raise
+    raise StreamIncomplete("Ollama ended the answer early (it may have crashed or been restarted). Do this task yourself.")
+
+
+def estimate_tokens(body):
+    return int(sum(len(flatten(m.get("content"))) for m in body.get("messages", [])) / CHARS_PER_TOKEN)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -135,37 +192,58 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
+        if status >= 400:
+            self.send_header("Connection", "close")  # any unread request body can't confuse the next request
+            self.close_connection = True
         self.end_headers()
         self.wfile.write(data)
 
-    def error(self, status, message, kind="gpu_busy"):
-        self.send_json(status, {"error": {"message": message, "type": kind}})
+    def error(self, status, message, kind="gpu_busy", **extra):
+        self.send_json(status, {"error": {"message": message, "type": kind, **extra}})
 
     def authorised(self):
         # Requests on the loopback listener come from this machine; anything else needs the token.
         if self.server.server_address[0] in LOOPBACK:
             return True
-        if self.headers.get("Authorization", "") == f"Bearer {token()}":
+        sent = self.headers.get("Authorization", "")
+        if secrets.compare_digest(sent.encode(), f"Bearer {token()}".encode()):
             return True
         self.error(401, "missing or wrong bearer token", "auth")
         return False
 
+    def read_body(self):
+        """The JSON request body as a dict, or None after sending a 4xx."""
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = -1
+        if size < 0 or size > GW["max_request_mb"] * 2**20:
+            self.error(413, f"request body must be under {GW['max_request_mb']} MB", "invalid_request")
+            return None
+        try:
+            body = json.loads(self.rfile.read(size) or b"{}")
+        except ValueError:
+            self.error(400, "request body isn't valid JSON", "invalid_request")
+            return None
+        if not isinstance(body, dict) or not isinstance(body.get("messages", []), list):
+            self.error(400, "expected a JSON object with a messages list", "invalid_request")
+            return None
+        return body
+
     def do_GET(self):
         if not self.authorised():
             return
-        if self.path.rstrip("/") == "/v1/models":
-            ctx = GW["num_ctx"]
-            models = [{"id": VIRTUAL, "object": "model", "owned_by": "homerig", "type": "llm",
-                       "context_length": ctx, "max_context_length": ctx}]
-            models += [{"id": CONFIG[t]["model"], "object": "model", "owned_by": "ollama", "type": "llm",
-                        "context_length": ctx, "max_context_length": ctx}
-                       for t in ("orchestrator", "orchestrator_light")]
-            self.send_json(200, {"object": "list", "data": models})
-        elif self.path.rstrip("/") == "/health":
-            g = gpu_state()
-            model, why = plan(VIRTUAL, g)
-            self.send_json(200, {"ok": ollama_up(), "version": __version__, "gpu": gpu.probe(),
-                                 "route": model, "reason": None if model else why, "context": GW["num_ctx"]})
+        path = self.path.split("?")[0].rstrip("/")
+        if path == "/v1/models":
+            entries = [(VIRTUAL, "homerig", GW["num_ctx"])]
+            entries += [(CONFIG[t]["model"], "ollama", context_for(CONFIG[t]["model"])) for t in TIERS]
+            self.send_json(200, {"object": "list", "data": [
+                {"id": m, "object": "model", "owned_by": owner, "type": "llm", "context_length": ctx,
+                 "max_context_length": ctx} for m, owner, ctx in entries]})
+        elif path == "/health":
+            self.send_json(200, health())
+        elif path == "/stats":
+            self.send_json(200, summary())
         else:
             # Includes LM Studio's /api/v0/models and Ollama's /api/tags: answering 404 makes
             # houtini-lm fall through to /v1/models, where we advertise the real context size.
@@ -174,37 +252,81 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.authorised():
             return
-        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0) or b"{}")
-        path = self.path.rstrip("/")
-        if path == "/v1/embeddings":
-            return self.passthrough(path, body)
-        if path != "/v1/chat/completions":
+        path = self.path.split("?")[0].rstrip("/")
+        if path in ("/pause", "/resume"):
+            return self.pause_resume(path)
+        if path not in ("/v1/chat/completions", "/v1/embeddings"):
             return self.error(404, "not found", "not_found")
+        body = self.read_body()
+        if body is None:
+            return
+        if path == "/v1/embeddings":
+            return self.embeddings(body)
         start = time.time()
         if not GPU_LOCK.acquire(timeout=GW["queue_wait_s"]):
             log({"outcome": "queue_full"})
             return self.error(503, "local model busy with another request. Do this task yourself.")
         try:
+            arbiter.generating.set()
             self.chat(body, start)
         finally:
+            arbiter.generating.clear()
             GPU_LOCK.release()
+
+    def pause_resume(self, path):
+        body = self.read_body()
+        if body is None:
+            return
+        if path == "/pause":
+            reason = arbiter.pause(body.get("minutes"))
+            unload_except(None, gpu_state())
+            log({"outcome": "paused"})
+            return self.send_json(200, {"paused": True, "reason": reason})
+        arbiter.resume()
+        log({"outcome": "resumed"})
+        self.send_json(200, {"paused": False})
+
+    def embeddings(self, body):
+        model, keep = route(body.get("model", ""))
+        if model is None:
+            log({"outcome": "busy", "kind": "embeddings", "reason": keep})
+            return self.error(503, keep)
+        req = urllib.request.Request(CONFIG["ollama_url"] + "/v1/embeddings", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                self.send_json(r.status, json.load(r))
+        except urllib.error.HTTPError as e:
+            self.error(e.code, e.read().decode(errors="replace")[:500], "upstream")
+        except OSError as e:
+            self.error(503, f"ollama unreachable: {e}", "upstream")
 
     def chat(self, body, start):
         model, keep = route(body.get("model", VIRTUAL))
         if model is None:
             log({"outcome": "busy", "reason": keep})
             return self.error(503, keep)
+        ctx = context_for(model)
+        limit = body.get("max_completion_tokens") or body.get("max_tokens") or 1024
+        reserve = min(int(limit), ctx // 4)
+        estimate = estimate_tokens(body)
+        if estimate + reserve > ctx:  # Ollama would silently drop the start of the prompt
+            log({"outcome": "too_large", "model": model, "estimate": estimate, "context": ctx})
+            return self.error(413, f"request is about {estimate} tokens but {model.split('/')[-1]} has a {ctx}-token "
+                              f"context here (with {reserve} kept for the answer). Split the input or send less.",
+                              "context_length_exceeded", context=ctx, estimate=estimate)
         stream = bool(body.get("stream"))
         cid, created = f"chatcmpl-{secrets.token_hex(6)}", int(time.time())
-        chunks = ollama_stream(body, model, keep)
-        content, usage, started = [], {}, False
+        content, usage, started, finish, ttft = [], {}, False, "stop", None
         try:
-            for c in chunks:
+            for c in ollama_stream(body, model, keep):
                 text = c.get("message", {}).get("content", "")
+                ttft = c.get("_ttft", ttft)
                 if c.get("done"):
                     usage = {"prompt_tokens": c.get("prompt_eval_count", 0),
                              "completion_tokens": c.get("eval_count", 0)}
                     usage["total_tokens"] = usage["prompt_tokens"] + usage["completion_tokens"]
+                    finish = "length" if c.get("done_reason") == "length" else "stop"
                 if not stream:
                     content.append(text)
                     continue
@@ -219,9 +341,12 @@ class Handler(BaseHTTPRequestHandler):
                     self.sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
                               "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}]})
         except GpuStall as e:
-            log({"outcome": "stall", "model": model, "reason": str(e), "s": round(time.time() - start, 1)})
+            outcome = "yielded" if isinstance(e, Yielded) else "incomplete" if isinstance(e, StreamIncomplete) else "stall"
+            log({"outcome": outcome, "model": model, "reason": str(e), "s": round(time.time() - start, 1)})
+            if outcome == "yielded":
+                unload_except(None, gpu_state())
             if not started:
-                return self.error(503, str(e))
+                return self.error(503, str(e), "gpu_busy" if outcome != "incomplete" else "upstream")
             self.sse({"error": {"message": str(e), "type": "gpu_busy"}})  # clients mark the result truncated
             self.wfile.write(b"data: [DONE]\n\n")
             return
@@ -233,14 +358,17 @@ class Handler(BaseHTTPRequestHandler):
             self.sse({"error": {"message": f"ollama error: {msg}", "type": "upstream"}})
             self.wfile.write(b"data: [DONE]\n\n")
             return
-        log({"outcome": "ok", "model": model, "s": round(time.time() - start, 1), **usage})
+        seconds = round(time.time() - start, 1)
+        log({"outcome": "ok", "model": model, "s": seconds, "ttft": ttft, "finish": finish, **usage})
+        meta = {"model": model, "seconds": seconds, "ttft": ttft, "finish": finish, "context": ctx}
         if not stream:
             return self.send_json(200, {
                 "id": cid, "object": "chat.completion", "created": created, "model": model, "usage": usage,
-                "choices": [{"index": 0, "finish_reason": "stop",
+                "homerig": meta,
+                "choices": [{"index": 0, "finish_reason": finish,
                              "message": {"role": "assistant", "content": "".join(content)}}]})
         self.sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-                  "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+                  "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]})
         if (body.get("stream_options") or {}).get("include_usage"):
             self.sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
                       "choices": [], "usage": usage})
@@ -250,16 +378,70 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
         self.wfile.flush()
 
-    def passthrough(self, path, body):
-        req = urllib.request.Request(CONFIG["ollama_url"] + path, json.dumps(body).encode(),
-                                     {"Content-Type": "application/json"})
+
+def health():
+    g = gpu_state()
+    verdict = arbiter.assess(g)
+    model, why = plan(VIRTUAL, g, verdict)
+    return {"ok": ollama_up(), "version": __version__, "gpu": gpu.probe(), "state": verdict["state"],
+            "policy": verdict["policy"], "games": verdict["games"], "route": model,
+            "reason": None if model else why, "context": context_for(model) if model else GW["num_ctx"]}
+
+
+def summary(path=None, days=None):
+    """Totals from gateway.jsonl (outcomes, timings, token counts; there's no content in it to leak)."""
+    path = path or LOG
+    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - days * 86400)) if days else ""
+    out = {"requests": 0, "ok": 0, "refused_busy": 0, "stopped": 0, "too_large": 0, "errors": 0,
+           "prompt_tokens": 0, "completion_tokens": 0, "local_seconds": 0.0, "models": {}}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                self.send_json(r.status, json.load(r))
-        except urllib.error.HTTPError as e:
-            self.error(e.code, e.read().decode(errors="replace")[:500], "upstream")
-        except OSError as e:
-            self.error(503, f"ollama unreachable: {e}", "upstream")
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("ts", "") < since or e.get("outcome") in ("paused", "resumed"):
+            continue
+        out["requests"] += 1
+        kind = e.get("outcome")
+        if kind == "ok":
+            out["ok"] += 1
+            out["prompt_tokens"] += e.get("prompt_tokens", 0)
+            out["completion_tokens"] += e.get("completion_tokens", 0)
+            out["local_seconds"] += e.get("s", 0)
+            name = (e.get("model") or "?").split("/")[-1]
+            out["models"][name] = out["models"].get(name, 0) + 1
+        elif kind in ("busy", "queue_full"):
+            out["refused_busy"] += 1
+        elif kind in ("stall", "yielded", "incomplete"):
+            out["stopped"] += 1
+        elif kind == "too_large":
+            out["too_large"] += 1
+        else:
+            out["errors"] += 1
+    out["local_seconds"] = round(out["local_seconds"], 1)
+    return out
+
+
+def monitor(every=5):
+    """Watch for a game or a pause while idle too, and give the VRAM back as soon as one appears."""
+    yielding = False
+    while True:
+        try:
+            g = gpu_state()
+            verdict = arbiter.assess(g)
+            if verdict["yield"] and not yielding:
+                unload_except(None, g)
+                log({"outcome": "released", "state": verdict["state"], "reason": verdict["reason"]})
+            elif yielding and not verdict["yield"]:
+                log({"outcome": "recovered", "state": verdict["state"]})
+            yielding = verdict["yield"]
+        except Exception as e:  # the monitor must never take the gateway down
+            print(f"monitor: {e}", file=sys.stderr)
+        time.sleep(every)
 
 
 def serve(host, port, retry_s=30):
@@ -285,9 +467,10 @@ def main():
     if any(h not in LOOPBACK for h in hosts):
         token()  # make sure it exists before the first remote request
     threads = [threading.Thread(target=serve, args=(h, GW["port"]), daemon=True) for h in hosts]
+    threads.append(threading.Thread(target=monitor, daemon=True))
     for t in threads:
         t.start()
-    for t in threads:
+    for t in threads[:-1]:
         t.join()
 
 

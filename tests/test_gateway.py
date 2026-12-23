@@ -42,7 +42,7 @@ def fake_stream(*chunks, stall=False):
 
 @pytest.mark.parametrize("gpu,expected", [
     ({"free": 13000, "util": 5, "ours": {}}, "orchestrator"),
-    ({"free": 9000, "util": 99, "ours": {}}, "orchestrator_light"),
+    ({"free": 9000, "util": 5, "ours": {}}, "orchestrator_light"),
     ({"free": 900, "util": 99, "ours": {}}, None),
 ])
 def test_route(monkeypatch, gpu, expected):
@@ -67,6 +67,8 @@ def test_models_advertise_real_context(server):
         data = json.load(r)["data"]
     assert data[0]["id"] == "homerig"
     assert data[0]["context_length"] == gateway.CONFIG["gateway"]["num_ctx"]
+    main = next(m for m in data if m["id"] == gateway.CONFIG["orchestrator"]["model"])
+    assert main["context_length"] == gateway.CONFIG["orchestrator"]["num_ctx"]
 
 
 def test_ollama_and_lmstudio_probes_404(server):
