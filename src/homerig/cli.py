@@ -1,10 +1,10 @@
-"""homerelay command line.
+"""homerig command line.
 
-  homerelay                  interactive chat (default)
-  homerelay ask "task"       one-shot answer to stdout
-  homerelay gateway          GPU-aware OpenAI-compatible gateway for Claude Code offload
-  homerelay setup            pick models for this hardware and pull them
-  homerelay doctor           check Ollama, models, logins, GPU and gateway
+  homerig                  interactive chat (default)
+  homerig ask "task"       one-shot answer to stdout
+  homerig gateway          GPU-aware OpenAI-compatible gateway for Claude Code offload
+  homerig setup            pick models for this hardware and pull them
+  homerig doctor           check Ollama, models, logins, GPU and gateway
 """
 
 import argparse
@@ -15,9 +15,9 @@ from . import __version__
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="homerelay", description="Local-first orchestration over Ollama, "
+    ap = argparse.ArgumentParser(prog="homerig", description="Local-first orchestration over Ollama, "
                                  "with your Claude/ChatGPT subscriptions as workers and reviewers.")
-    ap.add_argument("--version", action="version", version=f"homerelay {__version__}")
+    ap.add_argument("--version", action="version", version=f"homerig {__version__}")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("chat", help="interactive chat (default)")
     ask = sub.add_parser("ask", help="one-shot answer to stdout")

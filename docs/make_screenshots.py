@@ -10,15 +10,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-os.environ["HOMERELAY_HOME"] = tempfile.mkdtemp()  # shipped defaults only, never the local user's config
+os.environ["HOMERIG_HOME"] = tempfile.mkdtemp()  # shipped defaults only, never the local user's config
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from rich.console import Console  # noqa: E402
 from rich.text import Text  # noqa: E402
 from rich.theme import Theme  # noqa: E402
 
-from homerelay import engine, ui  # noqa: E402
-from homerelay.config import CONFIG  # noqa: E402
+from homerig import engine, ui  # noqa: E402
+from homerig.config import CONFIG  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
 WIDTH = 124
@@ -79,7 +79,7 @@ def chat():
                   {"step": "orchestrator", "model": "qwen3:8b", "s": 2.6}],
     })
     toolbar(c)
-    c.save_svg(str(OUT / "chat.svg"), title="homerelay")
+    c.save_svg(str(OUT / "chat.svg"), title="homerig")
 
 
 def uncensored():
@@ -97,23 +97,23 @@ def uncensored():
     c.print(f"  [dim]loaded[/]  {CONFIG['orchestrator']['model']}  9.4 GB  [dim]100% on GPU[/]")
     c.print()
     toolbar(c, uncensored=True, gpu="gpu 41%  vram 9.8/16G  63°C  → 14b")
-    c.save_svg(str(OUT / "uncensored.svg"), title="homerelay · uncensored")
+    c.save_svg(str(OUT / "uncensored.svg"), title="homerig · uncensored")
 
 
 def doctor():
     c = console()
-    c.print("[dim]$[/] homerelay doctor")
-    rows = [("ok", "python", "3.13.1"), ("ok", "config", "~/.config/homerelay/config.json"),
+    c.print("[dim]$[/] homerig doctor")
+    rows = [("ok", "python", "3.13.1"), ("ok", "config", "~/.config/homerig/config.json"),
             ("ok", "ollama", "http://127.0.0.1:11434"), ("ok", "orchestrator", "qwen3:14b"),
             ("ok", "orchestrator_light", "qwen3:8b"), ("ok", "thinker", "qwen3:30b-a3b"),
             ("ok", "gpu", "13.2 GB VRAM free"), ("ok", "claude", "logged in (claude.ai)"),
             ("ok", "codex", "logged in with ChatGPT"), ("ok", "paid APIs", "no API keys in the environment"),
-            ("warn", "gateway", "not running (optional: `homerelay gateway` for Claude Code offload)")]
+            ("warn", "gateway", "not running (optional: `homerig gateway` for Claude Code offload)")]
     marks = {"ok": "[#98c379]✓[/]", "warn": "[#e5c07b]![/]"}
     for status, name, detail in rows:
         c.print(f" {marks[status]} {name:<19} {detail}")
     c.print("\nAll good.")
-    c.save_svg(str(OUT / "doctor.svg"), title="homerelay doctor")
+    c.save_svg(str(OUT / "doctor.svg"), title="homerig doctor")
 
 
 if __name__ == "__main__":

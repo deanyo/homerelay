@@ -1,4 +1,4 @@
-"""homerelay interactive UI: a Claude-CLI-style terminal chat over the engine."""
+"""homerig interactive UI: a Claude-CLI-style terminal chat over the engine."""
 
 import json
 import os
@@ -116,7 +116,7 @@ def banner(eng):
     o, light = (short(CONFIG[k]["model"]) for k in ("orchestrator", "orchestrator_light"))
     think = f" [dim]· think[/] {short(CONFIG['thinker']['model'])}" if CONFIG["thinker"]["model"] else ""
     console.print()
-    console.print(f"  [bold {ACCENT}]✻ homerelay[/]  [dim]{tilde(eng.workdir)}[/]")
+    console.print(f"  [bold {ACCENT}]✻ homerig[/]  [dim]{tilde(eng.workdir)}[/]")
     console.print(f"  [dim]local[/] {o} [dim]→[/] {light} [dim]when the GPU is busy[/]{think}")
     console.print(f"  [dim]cloud[/] claude {CONFIG['claude']['worker_model']}/{CONFIG['claude']['review_model']}"
                   f" [dim]·[/] codex {CONFIG['codex']['worker_model'] or engine.codex_default_model()}"
@@ -237,7 +237,7 @@ def pick_folder(initial):
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
-    folder = filedialog.askdirectory(initialdir=initial, title="homerelay: choose a folder")
+    folder = filedialog.askdirectory(initialdir=initial, title="homerig: choose a folder")
     root.destroy()
     return folder
 

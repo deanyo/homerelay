@@ -2,8 +2,8 @@ from prompt_toolkit.completion import CompleteEvent
 from prompt_toolkit.document import Document
 from prompt_toolkit.formatted_text import to_formatted_text
 
-from homerelay import ui
-from homerelay.engine import Engine
+from homerig import ui
+from homerig.engine import Engine
 
 
 class FakeSampler:

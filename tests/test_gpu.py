@@ -1,6 +1,6 @@
 import json
 
-from homerelay import gpu
+from homerig import gpu
 
 NVIDIA = "NVIDIA GeForce RTX 4080 SUPER, 41, 9830, 16376, 63.5, 212.40\n"
 NVIDIA_NA = "NVIDIA GeForce GTX 1650, 12, 1024, 4096, 55, [N/A]\n"

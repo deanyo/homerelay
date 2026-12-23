@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from homerelay import engine
-from homerelay.engine import CallFailed, Engine, GpuStall
+from homerig import engine
+from homerig.engine import CallFailed, Engine, GpuStall
 
 
 def make_engine(**kw):

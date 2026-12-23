@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "homerelay"
+name = "homerig"
 dynamic = ["version"]
-description = "Terminal chat that runs a local model through Ollama and hands bigger jobs to Claude Code or the Codex CLI on your existing subscriptions."
+description = "Use the GPU in your gaming PC from Claude Code or its own chat. A local model does the work and hands harder jobs to Claude Code or Codex on your existing subscriptions."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -26,17 +26,17 @@ dependencies = ["rich>=13", "prompt_toolkit>=3", "psutil>=5.9"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
-Homepage = "https://github.com/deanyo/homerelay"
-Issues = "https://github.com/deanyo/homerelay/issues"
+Homepage = "https://github.com/deanyo/homerig"
+Issues = "https://github.com/deanyo/homerig/issues"
 
 [project.scripts]
-homerelay = "homerelay.cli:main"
+homerig = "homerig.cli:main"
 
 [tool.hatch.version]
-path = "src/homerelay/__init__.py"
+path = "src/homerig/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/homerelay"]
+packages = ["src/homerig"]
 
 [tool.ruff]
 line-length = 140

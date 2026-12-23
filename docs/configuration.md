@@ -1,14 +1,14 @@
 # Configuration
 
-Defaults are in [`src/homerelay/default_config.json`](../src/homerelay/default_config.json). Put your own settings in `config.json` in the homerelay folder, which also holds logs and state:
+Defaults are in [`src/homerig/default_config.json`](../src/homerig/default_config.json). Put your own settings in `config.json` in the homerig folder, which also holds logs and state:
 
 | OS | Folder |
 |---|---|
-| Windows | `%LOCALAPPDATA%\homerelay` |
-| macOS | `~/Library/Application Support/homerelay` |
-| Linux | `~/.config/homerelay` |
+| Windows | `%LOCALAPPDATA%\homerig` |
+| macOS | `~/Library/Application Support/homerig` |
+| Linux | `~/.config/homerig` |
 
-Set `HOMERELAY_HOME` to use a different folder. `homerelay doctor` prints the path it's using.
+Set `HOMERIG_HOME` to use a different folder. `homerig doctor` prints the path it's using.
 
 Your file only needs the values you want to change. Nested settings merge, so this keeps every other `orchestrator` setting at its default:
 
@@ -28,7 +28,7 @@ Your file only needs the values you want to change. Nested settings merge, so th
 | `orchestrator_light` | Used instead of the main model when the GPU doesn't have room, usually because a game is running. |
 | `thinker` | Optional bigger local model for hard reasoning. Set `model` to `null` to turn it off. |
 
-Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `num_ctx` (context length), `think` (Ollama's thinking mode) and `vram_mib` (how much free GPU memory the tier needs before homerelay uses it).
+Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `num_ctx` (context length), `think` (Ollama's thinking mode) and `vram_mib` (how much free GPU memory the tier needs before homerig uses it).
 
 ## Cloud workers and reviewers
 
@@ -52,7 +52,7 @@ Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `n
 |---|---|---|
 | `gpu.headroom_mib` | `600` | Spare GPU memory to leave free on top of a tier's `vram_mib`. |
 | `gpu.when_busy` | `light` | What to do when the main model doesn't fit: `light` (smaller model), `cloud` (subscription model), `skip` (don't answer) or `main` (main model anyway, slowly). The chat's `/busy` command changes it for you. The gateway follows it too, answering with a 503 for `skip` and `cloud`. |
-| `gpu.busy_util_pct` | `70` | GPU load (from other programs) at which homerelay treats the GPU as busy. |
+| `gpu.busy_util_pct` | `70` | GPU load (from other programs) at which homerig treats the GPU as busy. |
 | `gpu.keep_alive` | `5m` | How long Ollama keeps a model loaded after a turn. |
 | `gpu.keep_alive_busy` | `30s` | The same, while the GPU is busy, so a game gets its memory back sooner. |
 | `watchdog.first_token_s` | `150` | Longest wait for the first token, including loading the model. |

@@ -9,4 +9,4 @@ First public release.
 - GPU-aware routing (main local model, then a smaller one, then a subscription model) and a streaming watchdog for when another program takes GPU memory.
 - Terminal UI with `/cd` (completion, recent folders, picker), `/uncensored`, live PC stats, `/review`, `/trace` and persisted settings.
 - GPU-aware OpenAI-compatible gateway for Claude Code offload via houtini-lm.
-- `homerelay setup` (hardware-based model presets) and `homerelay doctor`.
+- `homerig setup` (hardware-based model presets) and `homerig doctor`.

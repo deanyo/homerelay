@@ -1,14 +1,14 @@
-"""homerelay gateway: a GPU-aware, OpenAI-compatible front for Ollama.
+"""homerig gateway: a GPU-aware, OpenAI-compatible front for Ollama.
 
 MCP clients such as houtini-lm (or anything OpenAI-compatible) talk to this instead of Ollama:
 
-  - model "homerelay" routes per request: 14B if it fits in free VRAM, else 8B, else an instant
+  - model "homerig" routes per request: 14B if it fits in free VRAM, else 8B, else an instant
     503 "GPU busy" so the caller (e.g. Claude) does the job itself instead of waiting.
   - streams under relay's watchdog: a model that never starts or crawls is cut off, before
     the response starts (503) or mid-stream (an SSE error chunk, which clients treat as truncated).
   - one generation at a time (there is one GPU); bearer-token auth when bound beyond localhost.
 
-Run:  homerelay gateway            (listens on config gateway.host:port, default 127.0.0.1:11435)
+Run:  homerig gateway            (listens on config gateway.host:port, default 127.0.0.1:11435)
 """
 
 import json
@@ -24,8 +24,8 @@ from .config import CONFIG, LOGS
 from .engine import GpuStall, fits, gpu_state, installed, ollama_up, unload_except
 
 GW = CONFIG["gateway"]
-VIRTUAL = "homerelay"
-ALIASES = {VIRTUAL, "relay"}  # "relay" kept for configs written before the rename
+VIRTUAL = "homerig"
+ALIASES = {VIRTUAL, "homerelay", "relay"}  # older names, kept so existing configs keep working
 GPU_LOCK = threading.Lock()
 LOG = LOGS / "gateway.jsonl"
 
@@ -51,7 +51,7 @@ def route(requested):
     busy = g is not None and g["util"] >= CONFIG["gpu"]["busy_util_pct"]
     keep = CONFIG["gpu"]["keep_alive_busy"] if busy else CONFIG["gpu"]["keep_alive"]
     tiers = [t for t in ("orchestrator", "orchestrator_light") if requested in ALIASES or requested == CONFIG[t]["model"]]
-    if not tiers:  # a model outside homerelay's tiers: pass through unchecked
+    if not tiers:  # a model outside homerig's tiers: pass through unchecked
         return requested, keep
     when_busy = CONFIG["gpu"].get("when_busy", "light")
     if when_busy == "main" and requested in ALIASES:
@@ -145,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path.rstrip("/") == "/v1/models":
             ctx = GW["num_ctx"]
-            models = [{"id": VIRTUAL, "object": "model", "owned_by": "homerelay", "type": "llm",
+            models = [{"id": VIRTUAL, "object": "model", "owned_by": "homerig", "type": "llm",
                        "context_length": ctx, "max_context_length": ctx}]
             models += [{"id": CONFIG[t]["model"], "object": "model", "owned_by": "ollama", "type": "llm",
                         "context_length": ctx, "max_context_length": ctx}
@@ -253,7 +253,7 @@ def main():
     if GW["host"] not in ("127.0.0.1", "localhost"):
         print(f"bearer token ({LOGS / 'gateway_token'}): {token()}", file=sys.stderr)
     server = ThreadingHTTPServer((GW["host"], GW["port"]), Handler)
-    print(f"homerelay gateway on http://{GW['host']}:{GW['port']} → {CONFIG['ollama_url']}", file=sys.stderr)
+    print(f"homerig gateway on http://{GW['host']}:{GW['port']} → {CONFIG['ollama_url']}", file=sys.stderr)
     server.serve_forever()
 
 

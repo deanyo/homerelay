@@ -1,6 +1,6 @@
-# Working on homerelay (for coding agents)
+# Working on homerig (for coding agents)
 
-To install homerelay for a user, follow [SETUP.md](SETUP.md). This file is for changing the code.
+To install homerig for a user, follow [SETUP.md](SETUP.md). This file is for changing the code.
 
 ## Rules
 
@@ -13,13 +13,13 @@ To install homerelay for a user, follow [SETUP.md](SETUP.md). This file is for c
 
 | Path | What |
 |---|---|
-| [src/homerelay/engine.py](src/homerelay/engine.py) | Ollama calls with the streaming watchdog, GPU fit checks, the subscription CLIs, the quota bench, and `Engine` (orchestration loop, tools, review) |
-| [src/homerelay/gpu.py](src/homerelay/gpu.py) | One probe per GPU vendor; the only place that runs vendor tools |
-| [src/homerelay/ui.py](src/homerelay/ui.py) | Interactive chat (prompt_toolkit + rich) |
-| [src/homerelay/gateway.py](src/homerelay/gateway.py) | GPU-aware OpenAI-compatible gateway (stdlib `http.server`) |
-| [src/homerelay/stats.py](src/homerelay/stats.py) | Background sampler for the status bar |
-| [src/homerelay/setup_wizard.py](src/homerelay/setup_wizard.py) | `setup` presets and `doctor` checks |
-| [src/homerelay/config.py](src/homerelay/config.py) | Home folder, shipped defaults, merging with the user's config |
+| [src/homerig/engine.py](src/homerig/engine.py) | Ollama calls with the streaming watchdog, GPU fit checks, the subscription CLIs, the quota bench, and `Engine` (orchestration loop, tools, review) |
+| [src/homerig/gpu.py](src/homerig/gpu.py) | One probe per GPU vendor; the only place that runs vendor tools |
+| [src/homerig/ui.py](src/homerig/ui.py) | Interactive chat (prompt_toolkit + rich) |
+| [src/homerig/gateway.py](src/homerig/gateway.py) | GPU-aware OpenAI-compatible gateway (stdlib `http.server`) |
+| [src/homerig/stats.py](src/homerig/stats.py) | Background sampler for the status bar |
+| [src/homerig/setup_wizard.py](src/homerig/setup_wizard.py) | `setup` presets and `doctor` checks |
+| [src/homerig/config.py](src/homerig/config.py) | Home folder, shipped defaults, merging with the user's config |
 | [tests/](tests) | pytest. No network, GPU, Ollama or logins needed; all are faked |
 | [docs/](docs) | configuration, gateway, hardware, screenshot generator |
 
@@ -29,9 +29,9 @@ To install homerelay for a user, follow [SETUP.md](SETUP.md). This file is for c
 pip install -e ".[dev]"
 ruff check .
 pytest                          # about 5 s
-homerelay doctor --json         # one JSON object: version, GPU reading, every check
-homerelay ask --review off "…"  # one turn without the chat UI
-homerelay gateway               # then: curl http://127.0.0.1:11435/health
+homerig doctor --json         # one JSON object: version, GPU reading, every check
+homerig ask --review off "…"  # one turn without the chat UI
+homerig gateway               # then: curl http://127.0.0.1:11435/health
 python docs/make_screenshots.py # regenerate the README screenshots after UI changes
 ```
 
@@ -39,7 +39,7 @@ python docs/make_screenshots.py # regenerate the README screenshots after UI cha
 
 | Trap | What to do |
 |---|---|
-| `homerelay.config` reads the config at import time | Tests set `HOMERELAY_HOME` in `tests/conftest.py` before importing anything. Keep it that way, and never let tests read the developer's real config. |
+| `homerig.config` reads the config at import time | Tests set `HOMERIG_HOME` in `tests/conftest.py` before importing anything. Keep it that way, and never let tests read the developer's real config. |
 | Ollama reports a model as "100% GPU" while Windows has paged part of it to system RAM | `fits()` only trusts a resident model while the card has headroom, and the watchdog catches the crawl. Don't trust `/api/ps` alone. |
 | The Ollama tray app keeps its own models path in `%LOCALAPPDATA%\Ollama\db.sqlite` | It overrides `OLLAMA_MODELS`, and Ollama doesn't follow junctions. Change it in the app's settings. |
 | Starting `ollama app.exe` as a child of another process | Its server never starts. Launch it through `explorer.exe` (see `start_ollama()` in ui.py). |

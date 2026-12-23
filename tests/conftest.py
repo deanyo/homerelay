@@ -2,13 +2,13 @@ import os
 import sys
 import tempfile
 
-# Config is read at import time, so point homerelay at a throwaway home before anything imports it.
-os.environ["HOMERELAY_HOME"] = tempfile.mkdtemp(prefix="homerelay-test-")
+# Config is read at import time, so point homerig at a throwaway home before anything imports it.
+os.environ["HOMERIG_HOME"] = tempfile.mkdtemp(prefix="homerig-test-")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest  # noqa: E402
 
-from homerelay import engine  # noqa: E402
+from homerig import engine  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

@@ -6,8 +6,8 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from homerelay import gateway
-from homerelay.engine import GpuStall
+from homerig import gateway
+from homerig.engine import GpuStall
 
 
 @pytest.fixture
@@ -49,7 +49,7 @@ def test_route(monkeypatch, gpu, expected):
     monkeypatch.setattr(gateway, "gpu_state", lambda: gpu)
     monkeypatch.setattr(gateway, "unload_except", lambda *a: None)
     monkeypatch.setattr(gateway, "installed", lambda m: True)
-    model, keep = gateway.route("homerelay")
+    model, keep = gateway.route("homerig")
     assert model == (gateway.CONFIG[expected]["model"] if expected else None)
     if expected is None:
         assert "do this task yourself" in keep.lower()
@@ -58,13 +58,14 @@ def test_route(monkeypatch, gpu, expected):
 def test_relay_alias_still_routes(monkeypatch):
     monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 13000, "util": 5, "ours": {}})
     monkeypatch.setattr(gateway, "unload_except", lambda *a: None)
-    assert gateway.route("relay")[0] == gateway.CONFIG["orchestrator"]["model"]
+    for old in ("relay", "homerelay"):
+        assert gateway.route(old)[0] == gateway.CONFIG["orchestrator"]["model"]
 
 
 def test_models_advertise_real_context(server):
     with urllib.request.urlopen(server + "/v1/models") as r:
         data = json.load(r)["data"]
-    assert data[0]["id"] == "homerelay"
+    assert data[0]["id"] == "homerig"
     assert data[0]["context_length"] == gateway.CONFIG["gateway"]["num_ctx"]
 
 
@@ -78,7 +79,7 @@ def test_ollama_and_lmstudio_probes_404(server):
 def test_chat_non_stream(server, monkeypatch):
     monkeypatch.setattr(gateway, "gpu_state", lambda: None)
     monkeypatch.setattr(gateway, "ollama_stream", fake_stream("po", "ng"))
-    status, body = post(server + "/v1/chat/completions", {"model": "homerelay", "messages": [{"role": "user", "content": "hi"}]})
+    status, body = post(server + "/v1/chat/completions", {"model": "homerig", "messages": [{"role": "user", "content": "hi"}]})
     assert status == 200
     d = json.loads(body)
     assert d["choices"][0]["message"]["content"] == "pong"
@@ -89,7 +90,7 @@ def test_chat_stream_with_usage(server, monkeypatch):
     monkeypatch.setattr(gateway, "gpu_state", lambda: None)
     monkeypatch.setattr(gateway, "ollama_stream", fake_stream("a", "b"))
     status, body = post(server + "/v1/chat/completions", {
-        "model": "homerelay", "stream": True, "stream_options": {"include_usage": True},
+        "model": "homerig", "stream": True, "stream_options": {"include_usage": True},
         "messages": [{"role": "user", "content": [{"type": "text", "text": "hi"}]}]})
     events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: {")]
     assert status == 200 and body.rstrip().endswith("data: [DONE]")
@@ -99,14 +100,14 @@ def test_chat_stream_with_usage(server, monkeypatch):
 
 def test_busy_gpu_is_instant_503(server, monkeypatch):
     monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 500, "util": 99, "ours": {}})
-    status, body = post(server + "/v1/chat/completions", {"model": "homerelay", "messages": []})
+    status, body = post(server + "/v1/chat/completions", {"model": "homerig", "messages": []})
     assert status == 503 and "do this task yourself" in body.lower()
 
 
 def test_stall_mid_stream_sends_error_chunk(server, monkeypatch):
     monkeypatch.setattr(gateway, "gpu_state", lambda: None)
     monkeypatch.setattr(gateway, "ollama_stream", fake_stream("partial", stall=True))
-    status, body = post(server + "/v1/chat/completions", {"model": "homerelay", "stream": True, "messages": []})
+    status, body = post(server + "/v1/chat/completions", {"model": "homerig", "stream": True, "messages": []})
     assert status == 200
     assert '"error"' in body and body.rstrip().endswith("data: [DONE]")
 
@@ -114,5 +115,5 @@ def test_stall_mid_stream_sends_error_chunk(server, monkeypatch):
 def test_stall_before_output_is_503(server, monkeypatch):
     monkeypatch.setattr(gateway, "gpu_state", lambda: None)
     monkeypatch.setattr(gateway, "ollama_stream", fake_stream(stall=True))
-    status, _ = post(server + "/v1/chat/completions", {"model": "homerelay", "stream": True, "messages": []})
+    status, _ = post(server + "/v1/chat/completions", {"model": "homerig", "stream": True, "messages": []})
     assert status == 503

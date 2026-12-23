@@ -1,13 +1,13 @@
 # Claude Code offload
 
-`homerelay gateway` runs an OpenAI-compatible server in front of Ollama. With the [houtini-lm](https://github.com/houtini-ai/houtini-lm) MCP server, Claude Code can send log summaries and large files to your local model by file path. Claude only reads the short result, so those files don't use its tokens.
+`homerig gateway` runs an OpenAI-compatible server in front of Ollama. With the [houtini-lm](https://github.com/houtini-ai/houtini-lm) MCP server, Claude Code can send log summaries and large files to your local model by file path. Claude only reads the short result, so those files don't use its tokens.
 
 ## Set up
 
 ```bash
-homerelay gateway
+homerig gateway
 claude mcp add houtini-lm -s user \
-  -e HOUTINI_LM_ENDPOINT_URL=http://127.0.0.1:11435 -e HOUTINI_LM_MODEL=homerelay \
+  -e HOUTINI_LM_ENDPOINT_URL=http://127.0.0.1:11435 -e HOUTINI_LM_MODEL=homerig \
   -- npx -y @houtini/lm
 ```
 
@@ -17,7 +17,7 @@ Check it with `claude mcp get houtini-lm`, which should say Connected, and `curl
 
 To start the gateway when you log in:
 
-- Windows: put a shortcut in `shell:startup` that runs `<venv>\Scripts\pythonw.exe -m homerelay gateway`.
+- Windows: put a shortcut in `shell:startup` that runs `<venv>\Scripts\pythonw.exe -m homerig gateway`.
 - macOS: a LaunchAgent.
 - Linux: a systemd user service.
 
@@ -25,21 +25,21 @@ To get Claude to use it consistently, add a line like this to your project's `CL
 
 ## How requests are handled
 
-- Requests for the model name `homerelay` go to the main local model if it fits in free GPU memory, and to the smaller one if not.
+- Requests for the model name `homerig` go to the main local model if it fits in free GPU memory, and to the smaller one if not.
 - If neither fits, the gateway replies at once with a 503 that tells Claude to do the job itself. That's quicker than letting the request time out.
 - If generation stalls before any output, the reply is a 503. If it stalls partway through a streamed reply, the gateway sends an error event and houtini-lm marks the result as truncated.
 - Only one generation runs at a time. A second request waits up to `gateway.queue_wait_s` seconds, then gets a 503.
 - `/v1/models` reports the real context size. houtini-lm assumes 100k tokens unless told otherwise.
 - Requests for any other model name pass through to Ollama unchanged.
-- The model name `relay` works as well as `homerelay`.
+- The older names `homerelay` and `relay` work as well as `homerig`.
 
-Every request is logged to `logs/gateway.jsonl` in the homerelay folder.
+Every request is logged to `logs/gateway.jsonl` in the homerig folder.
 
 ## What it doesn't do
 
 The gateway only runs local models. It never calls Claude or Codex itself, so there's no review, no cloud fallback and no quota use on this path. When the GPU is busy, the job goes back to Claude Code instead.
 
-homerelay's chat commands (`/uncensored`, `/review`, `/cd` and so on) don't apply here. The gateway uses whatever models your config names, uncensored ones included. But Claude Code sees everything it sends and receives, so this path isn't private the way `/uncensored` in homerelay's own chat is. Claude will also decline to pass along requests it won't handle itself.
+homerig's chat commands (`/uncensored`, `/review`, `/cd` and so on) don't apply here. The gateway uses whatever models your config names, uncensored ones included. But Claude Code sees everything it sends and receives, so this path isn't private the way `/uncensored` in homerig's own chat is. Claude will also decline to pass along requests it won't handle itself.
 
 ## Settings
 

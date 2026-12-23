@@ -1,4 +1,4 @@
-"""homerelay engine: a local model orchestrates, subscription models do long work and review.
+"""homerig engine: a local model orchestrates, subscription models do long work and review.
 
 Tiers (see config):
   orchestrator        local Ollama model (fast, tool-calling). Plans, drafts, routes.

@@ -1,13 +1,13 @@
-"""Where homerelay keeps its config and state, and the merged config itself.
+"""Where homerig keeps its config and state, and the merged config itself.
 
 Defaults ship inside the package (default_config.json). Your overrides live in config.json under the
-homerelay home folder, so personal model choices and paths never touch the repo:
+homerig home folder, so personal model choices and paths never touch the repo:
 
-  Windows  %LOCALAPPDATA%\\homerelay
-  macOS    ~/Library/Application Support/homerelay
-  Linux    $XDG_CONFIG_HOME/homerelay (default ~/.config/homerelay)
+  Windows  %LOCALAPPDATA%\\homerig
+  macOS    ~/Library/Application Support/homerig
+  Linux    $XDG_CONFIG_HOME/homerig (default ~/.config/homerig)
 
-Set HOMERELAY_HOME to use another folder.
+Set HOMERIG_HOME to use another folder.
 """
 
 import json
@@ -18,13 +18,13 @@ from pathlib import Path
 
 
 def home_dir():
-    if os.environ.get("HOMERELAY_HOME"):
-        return Path(os.environ["HOMERELAY_HOME"])
+    if os.environ.get("HOMERIG_HOME"):
+        return Path(os.environ["HOMERIG_HOME"])
     if sys.platform == "win32":
-        return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "homerelay"
+        return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "homerig"
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "homerelay"
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "homerelay"
+        return Path.home() / "Library" / "Application Support" / "homerig"
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "homerig"
 
 
 HOME = home_dir()
@@ -43,7 +43,7 @@ def merge(base, override):
 
 
 def defaults():
-    return json.loads(resources.files("homerelay").joinpath("default_config.json").read_text(encoding="utf-8"))
+    return json.loads(resources.files("homerig").joinpath("default_config.json").read_text(encoding="utf-8"))
 
 
 def load():

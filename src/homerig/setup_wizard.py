@@ -1,6 +1,6 @@
-"""`homerelay setup` picks models for this machine's hardware; `homerelay doctor` checks everything works.
+"""`homerig setup` picks models for this machine's hardware; `homerig doctor` checks everything works.
 
-Models are never shipped with homerelay: they're referenced by name and Ollama pulls them. Any Ollama
+Models are never shipped with homerig: they're referenced by name and Ollama pulls them. Any Ollama
 name works in config, including GGUFs straight from Hugging Face (`hf.co/<user>/<repo>:<quant>`).
 """
 
@@ -72,7 +72,7 @@ def setup(preset, yes=False, pull_models=True):
     print(f"Saved {config.USER_CONFIG}")
     if pull_models:
         if not shutil.which("ollama"):
-            print("Ollama isn't on PATH. Install it from https://ollama.com, then run: homerelay setup --yes")
+            print("Ollama isn't on PATH. Install it from https://ollama.com, then run: homerig setup --yes")
             return 1
         failed = [m for m in models if not installed(m) and not pull(m)]
         if failed:
@@ -145,7 +145,7 @@ def checks():
             f"{', '.join(paid)} will be passed to claude/codex and usage may be billed" if paid
             else "no API keys set, so your subscriptions are used"))
     elif paid:
-        yield "warn", "paid APIs", f"{', '.join(paid)} set; homerelay strips them from every call"
+        yield "warn", "paid APIs", f"{', '.join(paid)} set; homerig strips them from every call"
     else:
         yield "ok", "paid APIs", "off, and no API keys in the environment"
 
@@ -154,13 +154,13 @@ def checks():
         with urllib.request.urlopen(f"http://{gw['host']}:{gw['port']}/health", timeout=2) as r:
             yield ("ok" if json.load(r).get("ok") else "warn"), "gateway", f"{gw['host']}:{gw['port']}"
     except OSError:
-        yield "warn", "gateway", "not running (optional: `homerelay gateway` for Claude Code offload)"
+        yield "warn", "gateway", "not running (optional: `homerig gateway` for Claude Code offload)"
 
 
 def doctor(as_json=False):
     if as_json:
         results = [{"status": s, "check": n, "detail": d} for s, n, d in checks()]
-        print(json.dumps({"homerelay": __version__, "gpu": gpu.probe(), "checks": results}, indent=1))
+        print(json.dumps({"homerig": __version__, "gpu": gpu.probe(), "checks": results}, indent=1))
         return 1 if any(r["status"] == "fail" for r in results) else 0
     marks = {"ok": "\033[32m✓\033[0m", "warn": "\033[33m!\033[0m", "fail": "\033[31m✗\033[0m"}
     failed = 0

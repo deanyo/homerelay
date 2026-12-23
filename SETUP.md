@@ -1,17 +1,17 @@
-# Setting up homerelay (instructions for a coding agent)
+# Setting up homerig (instructions for a coding agent)
 
-You are a coding agent such as Claude Code, Codex or Cursor, setting up homerelay for the user on their machine. Follow the steps in order.
+You are a coding agent such as Claude Code, Codex or Cursor, setting up homerig for the user on their machine. Follow the steps in order.
 
 - Run commands yourself where it says **run**.
 - Where it says **ask**, stop and get the user's answer before continuing.
 - Where it says **user action**, the user has to do it themselves (logins, installers that need a GUI or admin rights). Explain what to do and wait.
 
-Finish with `homerelay doctor` and report its output to the user.
+Finish with `homerig doctor` and report its output to the user.
 
 Ground rules:
 
-- Don't set up paid API keys unless the user asks for them. By default homerelay uses subscription logins and strips `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar from every call. If the user wants API billing, set `"allow_paid_api": true` in their config and tell them usage may be billed.
-- Do not put homerelay's config or venv inside a synced folder (OneDrive, Dropbox, iCloud).
+- Don't set up paid API keys unless the user asks for them. By default homerig uses subscription logins and strips `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and similar from every call. If the user wants API billing, set `"allow_paid_api": true` in their config and tell them usage may be billed.
+- Do not put homerig's config or venv inside a synced folder (OneDrive, Dropbox, iCloud).
 - Keep everything you install reversible, and tell the user what you installed.
 
 ## 1. Find out what's there
@@ -37,7 +37,7 @@ Summarise for the user: OS, Python, Ollama yes/no, GPU and VRAM, Claude Code yes
    - `uncensored`: community *abliterated* builds with refusals removed.
 
    Explain that abliterated models will answer things the official ones refuse, and that this is the user's call.
-2. Which subscriptions to use: Claude (Claude Code), ChatGPT (Codex CLI), both, or neither. With neither, homerelay is fully local.
+2. Which subscriptions to use: Claude (Claude Code), ChatGPT (Codex CLI), both, or neither. With neither, homerig is fully local.
 
 ## 3. Install prerequisites (only what's missing)
 
@@ -51,38 +51,38 @@ Summarise for the user: OS, Python, Ollama yes/no, GPU and VRAM, Claude Code yes
 - Claude Code (if chosen and missing). **User action:** install it from https://claude.com/claude-code.
 - Codex CLI (if chosen and missing). **User action:** install it from https://github.com/openai/codex.
 
-## 4. Install homerelay
+## 4. Install homerig
 
 **Run** these to create a dedicated virtual environment outside any synced folder, then install:
 
 Windows (PowerShell):
 
 ```powershell
-python -m venv "$env:LOCALAPPDATA\homerelay\venv"
-& "$env:LOCALAPPDATA\homerelay\venv\Scripts\python" -m pip install git+https://github.com/deanyo/homerelay
+python -m venv "$env:LOCALAPPDATA\homerig\venv"
+& "$env:LOCALAPPDATA\homerig\venv\Scripts\python" -m pip install git+https://github.com/deanyo/homerig
 ```
 
 macOS / Linux:
 
 ```bash
-python3 -m venv ~/.local/share/homerelay/venv
-~/.local/share/homerelay/venv/bin/pip install git+https://github.com/deanyo/homerelay
+python3 -m venv ~/.local/share/homerig/venv
+~/.local/share/homerig/venv/bin/pip install git+https://github.com/deanyo/homerig
 ```
 
-From here, `homerelay` means the executable in that venv:
+From here, `homerig` means the executable in that venv:
 
-- Windows: `$env:LOCALAPPDATA\homerelay\venv\Scripts\homerelay.exe`
-- elsewhere: `~/.local/share/homerelay/venv/bin/homerelay`
+- Windows: `$env:LOCALAPPDATA\homerig\venv\Scripts\homerig.exe`
+- elsewhere: `~/.local/share/homerig/venv/bin/homerig`
 
 Offer to put it on `PATH`, or to create a shell alias.
 
 ## 5. Pick and pull models
 
-**Run** `homerelay setup --preset <standard|uncensored> --yes`.
+**Run** `homerig setup --preset <standard|uncensored> --yes`.
 
 It reads VRAM and RAM, writes model choices to the user config, and pulls the models. That's 5 to 30 GB, so tell the user it may take a while. If a pull fails, report the error and retry once.
 
-If the user wants a specific model instead, any Ollama name works, including Hugging Face GGUFs (`hf.co/<user>/<repo>:<quant>`). Edit `config.json` in the homerelay home folder; `homerelay doctor` prints its path.
+If the user wants a specific model instead, any Ollama name works, including Hugging Face GGUFs (`hf.co/<user>/<repo>:<quant>`). Edit `config.json` in the homerig home folder; `homerig doctor` prints its path.
 
 ## 6. Subscription logins (user action)
 
@@ -93,13 +93,13 @@ For each subscription the user chose:
 
 ## 7. Verify
 
-**Run** `homerelay doctor`.
+**Run** `homerig doctor`.
 
 - Every line should be ✓, or ! for optional parts.
 - Fix any ✗ using the hint printed next to it, then run it again.
 - Report the final output to the user.
 
-Then do a smoke test. **Run** `homerelay ask --review off "Reply with exactly: pong"`. It should print `pong`, or something close, from the local model.
+Then do a smoke test. **Run** `homerig ask --review off "Reply with exactly: pong"`. It should print `pong`, or something close, from the local model.
 
 ## 8. Optional extras (ask first)
 
@@ -107,7 +107,7 @@ Then do a smoke test. **Run** `homerelay ask --review off "Reply with exactly: p
 
 ### A. Desktop / Start-menu shortcut for the chat UI
 
-- Windows. Create a shortcut whose target is `wt.exe`, with arguments `--title homerelay "<venv>\Scripts\homerelay.exe"`. If Windows Terminal is missing, target `homerelay.exe` directly. Put it on the Desktop and in `%APPDATA%\Microsoft\Windows\Start Menu\Programs`.
+- Windows. Create a shortcut whose target is `wt.exe`, with arguments `--title homerig "<venv>\Scripts\homerig.exe"`. If Windows Terminal is missing, target `homerig.exe` directly. Put it on the Desktop and in `%APPDATA%\Microsoft\Windows\Start Menu\Programs`.
 - macOS / Linux. Offer a shell alias instead.
 
 ### B. Claude Code offload: gateway at login + houtini-lm MCP
@@ -115,7 +115,7 @@ Then do a smoke test. **Run** `homerelay ask --review off "Reply with exactly: p
 This lets Claude Code hand log summaries and large-file reads to the local GPU.
 
 1. Start the gateway at login.
-   - Windows: a shortcut in `shell:startup` targeting `<venv>\Scripts\pythonw.exe`, arguments `-m homerelay gateway`.
+   - Windows: a shortcut in `shell:startup` targeting `<venv>\Scripts\pythonw.exe`, arguments `-m homerig gateway`.
    - macOS: a LaunchAgent.
    - Linux: a systemd user service.
 
@@ -123,7 +123,7 @@ This lets Claude Code hand log summaries and large-file reads to the local GPU.
 2. Register the MCP server. Node.js 22.5+ is needed for `npx`.
 
    ```
-   claude mcp add houtini-lm -s user -e HOUTINI_LM_ENDPOINT_URL=http://127.0.0.1:11435 -e HOUTINI_LM_MODEL=homerelay -- npx -y @houtini/lm
+   claude mcp add houtini-lm -s user -e HOUTINI_LM_ENDPOINT_URL=http://127.0.0.1:11435 -e HOUTINI_LM_MODEL=homerig -- npx -y @houtini/lm
    ```
 
    On Windows, end the command with `-- cmd /c npx -y @houtini/lm`. Run it from **PowerShell**, because Git Bash rewrites `/c` into a path.
@@ -137,7 +137,7 @@ This lets Claude Code hand log summaries and large-file reads to the local GPU.
 
 Tell the user:
 
-- how to start homerelay: the shortcut, or `homerelay`
+- how to start homerig: the shortcut, or `homerig`
 - that `/help` lists the commands and `/uncensored` keeps everything local
 - where the config lives
 - what you installed

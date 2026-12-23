@@ -1,5 +1,5 @@
 name: Hardware report
-description: Tell us how homerelay runs on your GPU, especially anything not yet marked tested in docs/hardware.md
+description: Tell us how homerig runs on your GPU, especially anything not yet marked tested in docs/hardware.md
 labels: [hardware]
 body:
   - type: input
@@ -22,7 +22,7 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `homerelay doctor --json`
+      label: Output of `homerig doctor --json`
       render: json
     validations:
       required: true

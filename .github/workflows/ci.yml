@@ -46,8 +46,8 @@ jobs:
       - run: pytest -q
       - name: CLI smoke test
         run: |
-          homerelay --version
-          homerelay --help
+          homerig --version
+          homerig --help
 
   build:
     runs-on: ubuntu-latest

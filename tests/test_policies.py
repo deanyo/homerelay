@@ -2,9 +2,9 @@ import subprocess
 
 import pytest
 
-from homerelay import engine, gateway
-from homerelay.engine import Engine, GpuSkipped
-from homerelay.engine import run_codex as real_run_codex
+from homerig import engine, gateway
+from homerig.engine import Engine, GpuSkipped
+from homerig.engine import run_codex as real_run_codex
 
 BUSY = {"free": 9000, "util": 97, "ours": {}}  # too little room for the main model, enough for the light one
 FULL = {"free": 500, "util": 99, "ours": {}}   # no room for either
@@ -85,5 +85,5 @@ def test_gateway_follows_when_busy(monkeypatch, policy, expected):
     monkeypatch.setattr(gateway, "unload_except", lambda *a: None)
     monkeypatch.setattr(gateway, "installed", lambda m: True)
     monkeypatch.setitem(gateway.CONFIG["gpu"], "when_busy", policy)
-    model, _ = gateway.route("homerelay")
+    model, _ = gateway.route("homerig")
     assert model == (gateway.CONFIG[expected]["model"] if expected else None)

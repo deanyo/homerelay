@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from homerelay import config, setup_wizard
+from homerig import config, setup_wizard
 
 
 @pytest.mark.parametrize("vram,ram,orch,thinker", [

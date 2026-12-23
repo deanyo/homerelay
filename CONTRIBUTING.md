@@ -5,7 +5,7 @@ Thanks for helping. Issues and PRs are welcome.
 ## Dev setup
 
 ```bash
-git clone https://github.com/deanyo/homerelay && cd homerelay
+git clone https://github.com/deanyo/homerig && cd homerig
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ruff check . && pytest
@@ -29,8 +29,8 @@ The most useful contribution right now is testing on GPUs other than NVIDIA: AMD
 To try a PR without touching your normal install, use a separate virtual environment:
 
 ```bash
-python -m venv /tmp/hr-pr && /tmp/hr-pr/bin/pip install "git+https://github.com/deanyo/homerelay@refs/pull/<number>/head"
-/tmp/hr-pr/bin/homerelay doctor
+python -m venv /tmp/hr-pr && /tmp/hr-pr/bin/pip install "git+https://github.com/deanyo/homerig@refs/pull/<number>/head"
+/tmp/hr-pr/bin/homerig doctor
 ```
 
 On Windows, use `python -m venv $env:TEMP\hr-pr` and `$env:TEMP\hr-pr\Scripts\pip`.

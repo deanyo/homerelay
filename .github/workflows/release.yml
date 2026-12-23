@@ -17,7 +17,7 @@ jobs:
           python-version: "3.13"
       - name: Check the tag matches the package version
         run: |
-          version=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('src/homerelay/__init__.py').read())[1])")
+          version=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('src/homerig/__init__.py').read())[1])")
           test "v$version" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != v$version"; exit 1; }
       - run: pip install build && python -m build
       - name: GitHub release with built wheel and sdist
