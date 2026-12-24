@@ -1,0 +1,198 @@
+{
+  "model": "sonnet",
+  "houtini_model": "huihui_ai/qwen3-abliterated:8b",
+  "label": "C-after-fixes",
+  "homerig_models": {
+    "orchestrator": [
+      "huihui_ai/qwen3-abliterated:14b",
+      32768
+    ],
+    "orchestrator_light": [
+      "huihui_ai/qwen3-abliterated:8b",
+      12288
+    ]
+  },
+  "rows": [
+    {
+      "strategy": "C",
+      "task": "log",
+      "wall_s": 23.0,
+      "answer": "I checked the local model's result against a grep of the log, and it's correct.\n\ndb_connection_refused | 6 | 44\npayments_timeout | 3 | 68\nstorage_full | 1 | 318",
+      "turns": 3,
+      "claude_s": 22.3,
+      "input_tokens": 6,
+      "cache_write_tokens": 3309,
+      "cache_read_tokens": 16210,
+      "output_tokens": 460,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "is_error": false,
+      "tool_calls": [
+        {
+          "name": "mcp__homerig__local_task",
+          "result_chars": 208,
+          "error": false,
+          "input": {
+            "task": "List every distinct ERROR or CRITICAL problem in app.log (ignore INFO, DEBUG, WARN lines). Group lines that are the same underlying problem (ignoring varying ids/numbers). For each give: short name | ...",
+            "paths": [
+              "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-log-rj_cat5i\\app.log"
+            ]
+          }
+        },
+        {
+          "name": "Grep",
+          "result_chars": 869,
+          "error": false,
+          "input": {
+            "pattern": "ERROR|CRITICAL",
+            "path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-log-rj_cat5i\\app.log",
+            "output_mode": "content"
+          }
+        }
+      ],
+      "file_chars_into_claude": 869,
+      "delegated": 1,
+      "delegation_chars_into_claude": 208,
+      "delegation_failed": 0,
+      "reads_after_delegating": 1,
+      "local_prompt_tokens": 15559,
+      "local_completion_tokens": 727,
+      "local_seconds": 18.2,
+      "score": 1.0,
+      "detail": {
+        "db": {
+          "found": true,
+          "count": true,
+          "first_line": true
+        },
+        "payments": {
+          "found": true,
+          "count": true,
+          "first_line": true
+        },
+        "disk": {
+          "found": true,
+          "count": true,
+          "first_line": true
+        }
+      }
+    },
+    {
+      "strategy": "C",
+      "task": "triage",
+      "wall_s": 55.6,
+      "answer": "BUG-101 | off_by_one\nBUG-102 | encoding\nBUG-103 | stale_cache\nBUG-104 | timezone\nBUG-105 | off_by_one\nBUG-106 | stale_cache\nBUG-107 | encoding\nBUG-108 | race\nBUG-109 | timezone\nBUG-110 | timezone\nBUG-111 | null_field\nBUG-112 | race\nBUG-113 | null_field\nBUG-114 | null_field\nBUG-115 | timezone\nBUG-116 | race\nBUG-117 | stale_cache\nBUG-118 | null_field\nBUG-119 | stale_cache\nBUG-120 | stale_cache\nBUG-121 | race\nBUG-122 | race\nBUG-123 | stale_cache\nBUG-124 | off_by_one\nBUG-125 | race\nBUG-126 | stale_cache\nBUG-127 | timezone\nBUG-128 | encoding\nBUG-129 | encoding\nBUG-130 | race\nBUG-131 | null_field\nBUG-132 | timezone\nBUG-133 | off_by_one\nBUG-134 | off_by_one\nBUG-135 | encoding\nBUG-136 | timezone\nBUG-137 | null_field\nBUG-138 | null_field\nBUG-139 | race\nBUG-140 | encoding\nBUG-141 | encoding\nBUG-142 | stale_cache\n\nA local model produced these labels, and I didn't check them against the report text. The model only read up to line 1165 of 1175. The unread lines were console log noise from BUG-142, and that report's text (\"stock counts lag behind the warehouse by several minutes\") fits stale_cache.",
+      "turns": 4,
+      "claude_s": 54.9,
+      "input_tokens": 8,
+      "cache_write_tokens": 4153,
+      "cache_read_tokens": 24259,
+      "output_tokens": 1200,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "is_error": false,
+      "tool_calls": [
+        {
+          "name": "mcp__homerig__local_task",
+          "result_chars": 1287,
+          "error": false,
+          "input": {
+            "task": "For each bug report in the file, give its most likely underlying cause, chosen from: timezone, null_field, race, encoding, stale_cache, off_by_one. Output one line per report in the format: BUG-id | c...",
+            "paths": [
+              "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-triage-7mptsf24\\reports.md"
+            ]
+          }
+        },
+        {
+          "name": "Read",
+          "result_chars": 1052,
+          "error": false,
+          "input": {
+            "file_path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-triage-7mptsf24\\reports.md",
+            "offset": 1150
+          }
+        },
+        {
+          "name": "Grep",
+          "result_chars": 111,
+          "error": false,
+          "input": {
+            "pattern": "BUG-1\\d\\d",
+            "path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-triage-7mptsf24\\reports.md",
+            "output_mode": "content",
+            "offset": 38
+          }
+        }
+      ],
+      "file_chars_into_claude": 1163,
+      "delegated": 1,
+      "delegation_chars_into_claude": 1287,
+      "delegation_failed": 0,
+      "reads_after_delegating": 2,
+      "local_prompt_tokens": 22904,
+      "local_completion_tokens": 1800,
+      "local_seconds": 44.4,
+      "score": 0.9,
+      "detail": {
+        "labelled": 42,
+        "correct": 38,
+        "of": 42
+      }
+    },
+    {
+      "strategy": "C",
+      "task": "extract",
+      "wall_s": 65.9,
+      "answer": "{\"email\":1,\"order_id\":\"41190\",\"product\":\"Nimbus desk lamp\",\"issue\":\"wrong_item\",\"amount\":367.64,\"wants_refund\":false}\n{\"email\":2,\"order_id\":\"82041\",\"product\":\"Summit tent\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":3,\"order_id\":\"60804\",\"product\":\"Pixel backpack\",\"issue\":\"billing\",\"amount\":295.33,\"wants_refund\":false}\n{\"email\":4,\"order_id\":\"49456\",\"product\":\"Pixel backpack\",\"issue\":\"billing\",\"amount\":236.00,\"wants_refund\":false}\n{\"email\":5,\"order_id\":\"95919\",\"product\":\"Orbit smartwatch\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":true}\n{\"email\":6,\"order_id\":\"64420\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":7,\"order_id\":\"63469\",\"product\":\"Cedar bookshelf\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":false}\n{\"email\":8,\"order_id\":\"76457\",\"product\":\"Cedar bookshelf\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":false}\n{\"email\":9,\"order_id\":\"92226\",\"product\":\"Kettle One\",\"issue\":\"billing\",\"amount\":150.87,\"wants_refund\":false}\n{\"email\":10,\"order_id\":\"49142\",\"product\":\"Kettle One\",\"issue\":\"late\",\"amount\":155.12,\"wants_refund\":false}\n{\"email\":11,\"order_id\":\"34562\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":54.21,\"wants_refund\":false}\n{\"email\":12,\"order_id\":\"39494\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":13,\"order_id\":\"93123\",\"product\":\"Pixel backpack\",\"issue\":\"wrong_item\",\"amount\":176.61,\"wants_refund\":true}\n{\"email\":14,\"order_id\":\"39109\",\"product\":\"Aero 2 headphones\",\"issue\":\"billing\",\"amount\":337.13,\"wants_refund\":false}\n{\"email\":15,\"order_id\":\"66346\",\"product\":\"Aero 2 headphones\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":16,\"order_id\":\"18043\",\"product\":\"Kettle One\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":17,\"order_id\":\"52351\",\"product\":\"Aero 2 headphones\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":18,\"order_id\":\"57295\",\"product\":\"Cedar bookshelf\",\"issue\":\"late\",\"amount\":395.39,\"wants_refund\":true}\n{\"email\":19,\"order_id\":\"95232\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":254.83,\"wants_refund\":true}\n{\"email\":20,\"order_id\":\"87319\",\"product\":\"TrailPro running shoes\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":false}\n{\"email\":21,\"order_id\":\"96807\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":false}\n{\"email\":22,\"order_id\":\"96403\",\"product\":\"Pixel backpack\",\"issue\":\"late\",\"amount\":330.49,\"wants_refund\":false}\n{\"email\":23,\"order_id\":\"83877\",\"product\":\"Orbit smartwatch\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":false}\n{\"email\":24,\"order_id\":\"61606\",\"product\":\"Cedar bookshelf\",\"issue\":\"wrong_item\",\"amount\":245.79,\"wants_refund\":false}\n{\"email\":25,\"order_id\":\"98323\",\"product\":\"Summit tent\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":26,\"order_id\":\"80521\",\"product\":\"Cedar bookshelf\",\"issue\":\"billing\",\"amount\":244.16,\"wants_refund\":false}\n{\"email\":27,\"order_id\":\"72860\",\"product\":\"Orbit smartwatch\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":28,\"order_id\":\"43314\",\"product\":\"Orbit smartwatch\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":29,\"order_id\":\"21262\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":116.71,\"wants_refund\":true}\n{\"email\":30,\"order_id\":\"74223\",\"product\":\"Pixel backpack\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":false}",
+      "turns": 3,
+      "claude_s": 65.3,
+      "input_tokens": 4,
+      "cache_write_tokens": 8139,
+      "cache_read_tokens": 9878,
+      "output_tokens": 2429,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "is_error": false,
+      "tool_calls": [
+        {
+          "name": "mcp__homerig__local_task",
+          "result_chars": 4073,
+          "error": false,
+          "input": {
+            "task": "inbox.txt holds customer emails separated by === EMAIL n === lines. For each email, output one line of JSON with these keys: email (its number), order_id (the order this email is about, as a string; i...",
+            "paths": [
+              "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-extract-sm2pfeny\\inbox.txt"
+            ]
+          }
+        },
+        {
+          "name": "Read",
+          "result_chars": 8028,
+          "error": false,
+          "input": {
+            "file_path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-extract-sm2pfeny\\inbox.txt"
+          }
+        }
+      ],
+      "file_chars_into_claude": 8028,
+      "delegated": 1,
+      "delegation_chars_into_claude": 4073,
+      "delegation_failed": 0,
+      "reads_after_delegating": 1,
+      "local_prompt_tokens": 4080,
+      "local_completion_tokens": 3243,
+      "local_seconds": 53.1,
+      "score": 1.0,
+      "detail": {
+        "order_id": "30/30",
+        "product": "30/30",
+        "issue": "30/30",
+        "amount": "30/30",
+        "wants_refund": "30/30"
+      }
+    }
+  ]
+}

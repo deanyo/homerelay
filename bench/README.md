@@ -1,6 +1,6 @@
 # Benchmarks
 
-[REPORT.md](REPORT.md) is the write-up: whether delegating saves Claude tokens (it doesn't), and what a local model on a 16 GB card is and isn't good for, across models, thinking, temperature and context size.
+[REPORT.md](REPORT.md) is the write-up: whether delegating saves Claude tokens (only on big files, and at a cost in accuracy), and what a local model on a 16 GB card is and isn't good for, across models, thinking, temperature and context size.
 
 There are two main parts.
 

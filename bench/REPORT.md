@@ -2,11 +2,11 @@
 
 This is the write-up of two investigations, run on 23 and 24 December 2026 on one machine: an RTX 4080 Super (16 GB), a Ryzen 7 9800X3D, 32 GB of RAM, Windows 11 and Ollama 0.40.25. No game was running. The runs this report quotes are in [report-data/](report-data/), with answers about a private dataset removed, and every script is in this folder.
 
-The first investigation asked whether sending work from Claude Code to a local model saves Claude tokens. It doesn't. The second asked why the local model looked so weak in the first, and found that most of the weakness came from how homerig was calling it.
+The first investigation asked whether sending work from Claude Code to a local model saves Claude tokens. It didn't. The second asked why the local model looked so weak in the first, and found that most of the weakness came from how homerig was calling it. After fixing that, delegating on big files did save tokens, at a cost in accuracy and time.
 
 ## Does delegating save Claude tokens?
 
-No. Claude Code (Sonnet) ran four tasks with planted answers: labelling 42 bug reports by cause (triage), finding the 6 duplicate pairs among them (dupes), finding 12 planted contradictions in a game's item list (items), and finding the problems in a 380-line log (log). Each ran under four setups, twice: Claude alone (A), Claude with homerig available (B), Claude told to use homerig first (C), and Claude told to use houtini-lm first (D).
+Not at first. Claude Code (Sonnet) ran four tasks with planted answers: labelling 42 bug reports by cause (triage), finding the 6 duplicate pairs among them (dupes), finding 12 planted contradictions in a game's item list (items), and finding the problems in a 380-line log (log). Each ran under four setups, twice: Claude alone (A), Claude with homerig available (B), Claude told to use homerig first (C), and Claude told to use houtini-lm first (D).
 
 | task | A or B: Claude decides | C: told to use homerig | D: told to use houtini-lm |
 |---|---|---|---|
@@ -104,11 +104,28 @@ On the duplicates task, an embedding model did better than a 14B chat model with
 
 Through the real `local_task` path, with the standard 14B, thinking and temperature 0.2, two runs each: extract 0.95, log 0.89, triage 0.86 and dupes 0.50, the last two on a file cut to fit.
 
+## Delegating again, after the fixes
+
+With the better local answers, Claude behaved differently when told to use homerig first. Two runs each, Claude Sonnet:
+
+| | Claude alone | told to use homerig |
+|---|---|---|
+| triage score | 0.98, 0.95 | 0.86, 0.86 |
+| triage, all input tokens | 36,852 | 29,469 |
+| triage, uncached input tokens | about 22,500 | 4,000 to 5,200 |
+| triage, time | 10 s | 43 s |
+| extract score | 1.00, 1.00 | 1.00, 1.00 |
+| extract, all input tokens | 19,786 | 17,078 |
+
+On the 42,000-character bug report file, Claude took the local labels and only spot-checked a few reports, so it read about 80% less new input and 20% less in total. That cost 10 points of accuracy and four times the wait. On the 8,000-character email file it read the file itself either way, and there was no real difference. Before the fixes, the same instruction used more tokens than Claude alone (39,204 on triage), because Claude read the files again. One log run after the fixes scored 1.00, against 0.78 before.
+
+So delegating can save Claude tokens now, on big files, if you accept a less accurate answer and a slower one. Claude still never chose to delegate on its own.
+
 ## So what's the point?
 
-Claude decides well when to read files itself, and when told to delegate it checks the work anyway, so homerig won't cut your Claude usage.
+For Claude Code, it's a trade you can choose: on big files, telling Claude to use homerig cut its new input by about 80% for an answer that was 10 points less accurate and four times slower. Left to decide, Claude reads the files itself.
 
-What you get is a capable model on hardware you already own. Set up properly, a 14B on a 16 GB card comes close to Claude on bounded jobs: reading a log, labelling reports, pulling fields out of emails, explaining test failures, answering from a document, writing small functions. It runs without a subscription, without limits and without sending anything anywhere, which suits batch jobs and private data. It falls well short on open-ended review and on scanning big inputs for a few needles, and those jobs should stay with Claude.
+The bigger part is a capable model on hardware you already own. Set up properly, a 14B on a 16 GB card comes close to Claude on bounded jobs: reading a log, labelling reports, pulling fields out of emails, explaining test failures, answering from a document, writing small functions. It runs without a subscription, without limits and without sending anything anywhere, which suits batch jobs and private data. It falls well short on open-ended review and on scanning big inputs for a few needles, and those jobs should stay with Claude.
 
 ## Running it yourself
 

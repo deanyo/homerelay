@@ -58,7 +58,7 @@ Sharing Ollama directly, with `OLLAMA_HOST=0.0.0.0`, lets anyone who can reach t
 
 ### Claude Code gets a tool for it
 
-`homerig connect` gives Claude Code a tool for sending work to the GPU, such as reading through a long log. Whether that saves you anything is another matter. In our tests Claude rarely chose to use it, and when told to, it usually read the files again itself afterwards, so it saved no tokens.
+`homerig connect` gives Claude Code a tool for sending work to the GPU, such as reading through a long log. Claude doesn't choose to use it on its own. Told to, on a big file, it read about 80% less new input in our tests, but the answer was less accurate (0.86 against 0.96) and took four times as long. On small files it reads them itself either way.
 
 ### What the local model is good for
 
