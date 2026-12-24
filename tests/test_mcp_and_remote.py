@@ -208,3 +208,19 @@ def test_connect_shows_setup_for_other_apps(monkeypatch, capsys, open_, expect, 
     out = capsys.readouterr().out
     assert expect.replace("OLLAMA_HOST http", "OLLAMA_HOST") in out and avoid not in out
     assert "base URL http://box:11435/v1, model homerig, API key tok123" in out
+
+
+def test_local_task_thinks_and_falls_back_when_thinking_eats_the_answer(monkeypatch):
+    sent = []
+
+    def request(path, body=None, timeout=10):
+        if path == "/health":
+            return HEALTHY
+        sent.append(body["reasoning_effort"])
+        if body["reasoning_effort"] == "medium":  # all of max_tokens went on thinking
+            return 200, {"model": "qwen3:14b", "choices": [{"finish_reason": "length", "message": {"content": ""}}]}
+        return 200, {"model": "qwen3:14b", "choices": [{"finish_reason": "stop", "message": {"content": "Done."}}]}
+
+    monkeypatch.setattr(mcp_server, "request", request)
+    text = rpc("tools/call", {"name": "local_task", "arguments": {"task": "x"}})["result"]["content"][0]["text"]
+    assert sent == ["medium", "none"] and text.startswith("status: ok\nDone.") and "without thinking" in text

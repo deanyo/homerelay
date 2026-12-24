@@ -143,24 +143,33 @@ def run_local_task(args, root):
     if not health.get("route"):
         return {"status": "busy", "answer": health.get("reason"), "notes": []}
     max_tokens = int(args.get("max_tokens") or 1500)
-    budget = (health.get("context") or 12288) - estimate_tokens(args["task"]) - max_tokens - 400  # 400: prompt wrapper
+    context = health.get("context") or 12288
+    think = min(8000, context // 4)  # room for the model to think first; the gateway reserves the same
+    budget = context - estimate_tokens(args["task"]) - max_tokens - think - 400  # 400: prompt wrapper
     files, notes = read_files(args.get("paths") or [], root, max(budget, 1000))
     # The task goes after the files: small models follow the last thing they read, and lose an instruction
     # that sits above thousands of lines (measured with `homerig benchmark`).
     prompt = (f"Files:\n\n{files}\n\n---\nTask (answer exactly this, in the format asked for):\n{args['task']}"
               if files else args["task"])
     start = time.time()
-    status, body = request("/v1/chat/completions", {
-        "model": "homerig", "max_tokens": max_tokens,
-        "messages": [{"role": "system", "content": "You are a careful assistant doing one bounded task. Be accurate "
-                      "and concise. If the files don't contain the answer, say so instead of guessing."},
-                     {"role": "user", "content": prompt}]}, timeout=CONFIG["watchdog"]["first_token_s"] + 600)
-    if status == 0:
-        return failed(unreachable(body))
-    if status != 200:
-        return failed(error_text(status, body))
-    choice = body["choices"][0]
-    answer = choice["message"]["content"].strip()
+    messages = [{"role": "system", "content": "You are a careful assistant doing one bounded task. Be accurate and "
+                 "concise. If the files don't contain the answer, say so instead of guessing."},
+                {"role": "user", "content": prompt}]
+    # Thinking first roughly doubles accuracy on tasks that need reasoning (duplicates, bugs, extraction) at a few
+    # times the time (bench/REPORT.md). If the thinking runs out of room before any answer, try once without.
+    for effort in ("medium", "none"):
+        status, body = request("/v1/chat/completions", {"model": "homerig", "max_tokens": max_tokens,
+                                                        "reasoning_effort": effort, "messages": messages},
+                               timeout=CONFIG["watchdog"]["first_token_s"] + 600)
+        if status == 0:
+            return failed(unreachable(body))
+        if status != 200:
+            return failed(error_text(status, body))
+        choice = body["choices"][0]
+        answer = choice["message"]["content"].strip()
+        if answer or choice.get("finish_reason") != "length":
+            break
+        notes.append("the local model ran out of room while thinking, so it answered again without thinking")
     if "input_truncated" in ((body.get("homerig") or {}).get("warnings") or []):
         notes.append("truncated input: Ollama dropped part of the input to fit the model's context, so the answer "
                      "is based on part of the files; send less per call")

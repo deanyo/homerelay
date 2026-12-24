@@ -152,12 +152,29 @@ def ollama_stream(body, model, keep):
     if body.get("top_p") is not None:
         opts["top_p"] = body["top_p"]
     limit = body.get("max_completion_tokens") or body.get("max_tokens")
+    think = thinking(model, body.get("reasoning_effort"))
     if limit:
-        opts["num_predict"] = limit
-    payload = {"model": model, "stream": True, "think": False, "keep_alive": keep, "options": opts,
+        # Thinking tokens count against num_predict, so give them room or they eat the answer.
+        opts["num_predict"] = limit + (think_budget(model) if think else 0)
+    payload = {"model": model, "stream": True, "think": think, "keep_alive": keep, "options": opts,
                "messages": [{"role": m.get("role", "user"), "content": flatten(m.get("content"))}
                             for m in body.get("messages", [])]}
     yield from watched("/api/chat", payload)
+
+
+def thinking(model, effort):
+    """Ollama's think value for an OpenAI reasoning_effort. Off unless asked for (or gateway.think is on): thinking
+    makes answers several times slower, but measurably more accurate on reasoning tasks (bench/REPORT.md)."""
+    if effort is None:
+        effort = "medium" if GW.get("think") else "none"
+    if effort in ("none", "minimal"):
+        return False
+    return effort if "gpt-oss" in model else True  # gpt-oss takes a level and can't turn thinking off
+
+
+def think_budget(model):
+    """Tokens set aside for thinking: a quarter of the context, at most 8000."""
+    return min(8000, context_for(model) // 4)
 
 
 def watched(path, payload):
@@ -512,6 +529,8 @@ class Handler(BaseHTTPRequestHandler):
         ctx = context_for(model)
         limit = body.get("max_completion_tokens") or body.get("max_tokens") or 1024
         reserve = min(int(limit), ctx // 4)
+        if thinking(model, body.get("reasoning_effort")):
+            reserve += think_budget(model)  # thinking takes room in the context too
         estimate = estimate_tokens(body)
         if estimate + reserve > ctx:  # Ollama would silently drop the start of the prompt
             log({"outcome": "too_large", "model": model, "estimate": estimate, "context": ctx})
@@ -615,6 +634,8 @@ def bad_request(body):
     if "minutes" in body and body["minutes"] is not None and not (number(body["minutes"])
                                                                    and 0 < body["minutes"] <= 7 * 24 * 60):
         return "minutes must be a number between 0 and 10080 (a week)"
+    if body.get("reasoning_effort") not in (None, "none", "minimal", "low", "medium", "high"):
+        return "reasoning_effort must be none, minimal, low, medium or high"
     if "options" in body and not isinstance(body["options"], (dict, type(None))):
         return "options must be an object"
     return None

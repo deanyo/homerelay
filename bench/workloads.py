@@ -67,7 +67,8 @@ def items_fixture(items_json, seed=5):
     task = ("items.txt lists every item in a game, one per line. Find items whose lore contradicts their stats: lore "
             "describing a different element than the damage type, a different kind of item than the slot, or "
             "calling the item cheap or worthless when its rarity and tier say otherwise. Ignore flavour that's "
-            "merely vague. List each as: id | what contradicts what. List nothing else.")
+            "merely vague. List each as: item id (the first column, such as iron_sword, not a line number) | "
+            "what contradicts what. List nothing else.")
     return {"items.txt": "\n".join(lines) + "\n"}, task, {"planted": planted, "all_ids": [i["id"] for i in items]}
 
 

@@ -263,3 +263,22 @@ def test_unexpected_error_still_answers(server, monkeypatch):
     status, text = raw(server + "/stats")
     assert status == 500 and "RuntimeError" in text
     assert raw(server + "/")[0] == 200  # and the gateway keeps serving
+
+
+def test_thinking_is_asked_for_and_given_room(server, monkeypatch):
+    monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 13000, "util": 5, "ours": {}})
+    sent = {}
+
+    def fake_watched(path, payload):
+        sent.update(payload)
+        yield {"message": {"content": "ok", "thinking": "hmm"}, "done": False}
+        yield {"message": {"content": ""}, "done": True}
+    monkeypatch.setattr(gateway, "watched", fake_watched)
+    msg = [{"role": "user", "content": "hi"}]
+    status, body = post(server + "/v1/chat/completions", {"messages": msg, "max_tokens": 100, "reasoning_effort": "medium"})
+    assert status == 200 and json.loads(body)["choices"][0]["message"]["content"] == "ok"  # no thinking in the answer
+    assert sent["think"] is True and sent["options"]["num_predict"] > 100
+    post(server + "/v1/chat/completions", {"messages": msg, "max_tokens": 100})
+    assert sent["think"] is False and sent["options"]["num_predict"] == 100
+    assert gateway.thinking("gpt-oss:20b", "high") == "high"
+    assert post(server + "/v1/chat/completions", {"messages": msg, "reasoning_effort": "max"})[0] == 400
