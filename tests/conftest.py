@@ -1,4 +1,5 @@
 import os
+import socket
 import sys
 import tempfile
 
@@ -8,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest  # noqa: E402
 
-from homerig import arbiter, engine, gateway  # noqa: E402
+from homerig import arbiter, engine, gateway, gpu  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -25,12 +26,23 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(gateway, "model_mib", lambda model: None)
     monkeypatch.setattr(gateway, "unload_except", lambda *a: None)
     monkeypatch.setattr(gateway, "gpu_state", lambda: None)
+    monkeypatch.setattr(gateway, "ollama_up", lambda: True)
+    monkeypatch.setattr(gpu, "_run", lambda *a, **k: None)  # no real nvidia-smi or rocm-smi
     # No real process scan (a game running on the dev machine would change results) and no stale state.
     monkeypatch.setattr(arbiter, "scan_games", lambda: [])
     monkeypatch.setattr(arbiter, "PAUSE_FILE", tmp_path / "paused")
     monkeypatch.setitem(arbiter._scan, "at", 0.0)
     monkeypatch.setitem(arbiter._scan, "last_seen", 0.0)
     arbiter._load.clear()
+    # A test must never reach the real Ollama or a real gateway on this machine: its answers change with whatever
+    # the machine is doing, which made tests fail only while a benchmark was running.
+    real_connect = socket.create_connection
+
+    def guarded(address, *a, **k):
+        if address[1] in (11434, 11435):
+            raise AssertionError(f"a test reached a real service at {address}")
+        return real_connect(address, *a, **k)
+    monkeypatch.setattr(socket, "create_connection", guarded)
 
     def no_cli(*a, **k):
         raise AssertionError("a test reached a real subscription CLI")
