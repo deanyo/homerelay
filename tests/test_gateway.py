@@ -305,3 +305,14 @@ def test_ollama_stream_false_is_watched_and_joined(server, monkeypatch):
     monkeypatch.setattr(gateway, "watched", interrupted)
     status, body = post(server + "/api/generate", {"model": "homerig", "stream": False, "prompt": "x"})
     assert status == 503 and "Wow.exe" in json.loads(body)["error"]
+
+
+def test_gateway_models_override_the_chat_models(monkeypatch):
+    monkeypatch.setattr(gateway, "installed", lambda m: True)
+    monkeypatch.setitem(gateway.GW, "models", {"orchestrator": "qwen3:14b-work"})
+    g = {"free": 15000, "util": 5, "ours": {}}
+    assert gateway.plan("homerig", g)[0] == "qwen3:14b-work"
+    assert gateway.plan("qwen3:14b-work", g)[0] == "qwen3:14b-work"
+    assert gateway.context_for("qwen3:14b-work") == gateway.CONFIG["orchestrator"]["num_ctx"]
+    monkeypatch.setattr(gateway, "installed", lambda m: m != "qwen3:14b-work")  # not pulled yet: the light tier
+    assert gateway.plan("homerig", g)[0] == gateway.CONFIG["orchestrator_light"]["model"]

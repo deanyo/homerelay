@@ -46,8 +46,13 @@ def choose(preset, vram, ram):
     # Tiers are listed largest first and the last has min_vram 0, so one always matches.
     _, orch, light, thinker = next(row for row in PRESETS[preset] if vram >= row[0])
     size = lambda m: VRAM_MIB.get(m.rsplit(":", 1)[-1].lower(), 7400)  # noqa: E731
+    if vram >= 15 and orch.endswith(":14b"):
+        # 32k leaves room for whole files plus thinking; measured at 13.4 GB on a 16 GB card (bench/REPORT.md).
+        main = {"model": orch, "num_ctx": 32768, "vram_mib": 13800}
+    else:
+        main = {"model": orch, "vram_mib": size(orch)}
     return {
-        "orchestrator": {"model": orch, "vram_mib": size(orch)},
+        "orchestrator": main,
         "orchestrator_light": {"model": light, "vram_mib": size(light)},
         "thinker": {"model": thinker if thinker and ram >= THINKER_MIN_RAM_GB else None},
     }

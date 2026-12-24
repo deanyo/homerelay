@@ -202,9 +202,10 @@ def gpu_state():
     return {"free": free, "util": util, "ours": ours}
 
 
-def fits(tier, gpu):
-    """Can this tier run fully on the GPU right now? Unknown GPU state counts as yes; no model counts as no."""
-    model = CONFIG[tier]["model"]
+def fits(tier, gpu, model=None):
+    """Can this tier (or model, in its place) run fully on the GPU right now? Unknown GPU state counts as yes; no
+    model counts as no."""
+    model = model or CONFIG[tier]["model"]
     if not model:
         return False
     if gpu is None:

@@ -114,14 +114,16 @@ def unload(model):
         pass
 
 
-def run(model, key, fixture, scorer, think, ctx, answer_tokens=3000):
+def run(model, key, fixture, scorer, think, ctx, answer_tokens=3000, temperature=0.2):
     files, task, truth = fixture()
     prompt = prompt_for(files, task)
     body = {"model": model, "stream": False, "keep_alive": "10m", "think": think,
-            "options": {"num_ctx": ctx, "num_predict": answer_tokens + (0 if think is False else 8000), "temperature": 0.2},
+            "options": {"num_ctx": ctx, "num_predict": answer_tokens + (0 if think is False else 8000)},
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]}
     if think is None:
         body.pop("think")
+    if temperature is not None:  # None: the model's own default, as the gateway sends
+        body["options"]["temperature"] = temperature
     start = time.time()
     try:
         r = post("/api/chat", body, timeout=1800)
@@ -148,6 +150,7 @@ def main():
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--items")
     ap.add_argument("--label", default="")
+    ap.add_argument("--temperature", default="0.2", help="a number, or 'model' for the model's own default")
     args = ap.parse_args()
     available = tasks(args.items)
     keys = args.tasks or list(available)
@@ -161,7 +164,9 @@ def main():
                 for _ in range(args.repeat):
                     for key in keys:
                         fixture, scorer = available[key]
-                        row = run(model, key, fixture, scorer, think, ctx)
+                        temp = None if args.temperature == "model" else float(args.temperature)
+                        row = run(model, key, fixture, scorer, think, ctx, temperature=temp)
+                        row["temperature"] = temp
                         rows.append(row)
                         out.write_text(json.dumps(rows, indent=2), encoding="utf-8")
                         print(f"  {model:<34} think {t:<7} ctx {ctx:>6} {key:<8} "

@@ -51,6 +51,7 @@ homerig's chat commands (`/uncensored`, `/review`, `/cd` and so on) don't apply 
 | `gateway.share_host` | none | The second address to listen on, set by `homerig share`. |
 | `gateway.port` | `11435` | Port for both. |
 | `gateway.num_ctx` | `12288` | Context size for models that aren't in homerig's config. |
+| `gateway.models` | none | Different models for the gateway than the chat, such as `{"orchestrator": "qwen3:14b"}` when the chat uses abliterated models, which score lower on work ([bench/REPORT.md](../bench/REPORT.md)). Each takes its tier's context size. |
 | `gateway.queue_wait_s` | `20` | How long an OpenAI-style request waits for the GPU before getting a 503. |
 | `gateway.deadline_s` | `600` | Longest a single request may run. |
 | `gateway.max_request_mb` | `8` | Largest request body accepted. |

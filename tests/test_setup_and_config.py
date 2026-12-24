@@ -49,3 +49,9 @@ def test_shipped_defaults_have_no_personal_values():
     text = json.dumps(config.defaults()).lower()
     for token in ("users/", "onedrive", "abliterated", "deanr"):
         assert token not in text
+
+
+def test_16gb_cards_get_a_32k_window_for_the_14b():
+    big = setup_wizard.choose("standard", 16, 32)["orchestrator"]
+    assert big["num_ctx"] == 32768 and big["vram_mib"] >= 13000
+    assert "num_ctx" not in setup_wizard.choose("standard", 12, 32)["orchestrator"]  # 8B keeps the default

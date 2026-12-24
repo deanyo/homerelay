@@ -80,7 +80,13 @@ def log(entry):
 
 def context_for(model):
     """The num_ctx a model runs with here: its tier's, so the chat UI and gateway share a loaded copy."""
-    return next((CONFIG[t]["num_ctx"] for t in TIERS if CONFIG[t]["model"] == model), GW["num_ctx"])
+    return next((CONFIG[t]["num_ctx"] for t in TIERS if tier_model(t) == model), GW["num_ctx"])
+
+
+def tier_model(tier):
+    """The model the gateway runs for a tier: gateway.models can name different ones from the chat's, such as
+    standard models for work while the chat uses abliterated ones (which score lower on work; bench/REPORT.md)."""
+    return (GW.get("models") or {}).get(tier) or CONFIG[tier]["model"]
 
 
 def model_mib(model):
@@ -103,7 +109,7 @@ def plan(requested, g, verdict=None):
     busy = verdict["busy"] or (g is not None and g["util"] >= CONFIG["gpu"]["busy_util_pct"])
     keep = CONFIG["gpu"]["keep_alive_busy"] if busy else CONFIG["gpu"]["keep_alive"]
     free = f"{g['free'] / 1024:.1f} GB VRAM free" if g else "no GPU readings"
-    tiers = [t for t in TIERS if requested in ALIASES or requested == CONFIG[t]["model"]]
+    tiers = [t for t in TIERS if requested in ALIASES or requested == tier_model(t)]
     if not tiers:  # a model outside homerig's tiers: check its size, since we don't know its settings
         if verdict["busy"]:
             return None, f"{verdict['reason']}. Ask for model \"homerig\", or do this task yourself."
@@ -113,16 +119,16 @@ def plan(requested, g, verdict=None):
             return None, f"{requested} needs about {need / 1024:.1f} GB and the GPU has {free}. Do this task yourself."
         return requested, keep
     when_busy = CONFIG["gpu"].get("when_busy", "light")
-    squeezed = verdict["busy"] or not fits("orchestrator", g)
+    squeezed = verdict["busy"] or not fits("orchestrator", g, tier_model("orchestrator"))
     if when_busy == "main" and requested in ALIASES:
-        return CONFIG["orchestrator"]["model"], keep
+        return tier_model("orchestrator"), keep
     if squeezed and when_busy in ("skip", "cloud"):
         tiers = []  # the gateway can't reach the cloud itself; the caller does the job instead
     elif verdict["busy"]:
         tiers = [t for t in tiers if t == "orchestrator_light"]
     for t in tiers:
-        model = CONFIG[t]["model"]
-        if fits(t, g) and (t == "orchestrator" or installed(model)):
+        model = tier_model(t)
+        if fits(t, g, model) and (model == CONFIG["orchestrator"]["model"] or installed(model)):
             return model, keep
     why = verdict["reason"] or "likely a game"
     return None, f"local GPU busy ({free}; {why}). Do this task yourself."
@@ -335,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0].rstrip("/")
         if path == "/v1/models":
             entries = [(VIRTUAL, "homerig", GW["num_ctx"])]
-            entries += [(CONFIG[t]["model"], "ollama", context_for(CONFIG[t]["model"])) for t in TIERS]
+            entries += [(tier_model(t), "ollama", context_for(tier_model(t))) for t in TIERS]
             self.send_json(200, {"object": "list", "data": [
                 {"id": m, "object": "model", "owned_by": owner, "type": "llm", "context_length": ctx,
                  "max_context_length": ctx} for m, owner, ctx in entries]})
@@ -432,7 +438,7 @@ class Handler(BaseHTTPRequestHandler):
         checks as everything else; errors use Ollama's {"error": "..."} shape."""
         if path == "/api/show":
             if body.get("model") in ALIASES or body.get("name") in ALIASES:  # describe what "homerig" runs on
-                body["model"] = CONFIG["orchestrator"]["model"]
+                body["model"] = tier_model("orchestrator")
                 body.pop("name", None)
             return self.relay("POST", path, body)
         model, keep = route(body.get("model") or "")
@@ -647,7 +653,7 @@ def joined(parts, final):
 def with_virtual_model(tags):
     """Ollama's model list plus "homerig", which runs on whichever of your models fits on the GPU at the time."""
     models = tags.get("models") or []
-    main = next((m for m in models if m.get("name") == CONFIG["orchestrator"]["model"]), None)
+    main = next((m for m in models if m.get("name") == tier_model("orchestrator")), None)
     if main:
         models.insert(0, {**main, "name": VIRTUAL, "model": VIRTUAL})
     return {**tags, "models": models}
