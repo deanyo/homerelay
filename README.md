@@ -78,9 +78,11 @@ Cloud work goes through the `claude` and `codex` command-line tools you're alrea
 
 ### Uncensored mode
 
-`/uncensored` keeps everything on your machine, with no reviews or cloud workers. `homerig setup --preset uncensored` installs [abliterated](https://huggingface.co/blog/mlabonne/abliteration) models, which have had their refusal behaviour removed. They score lower on work tasks, so if your apps or Claude Code use the GPU too, set `gateway.models` to keep standard models for them ([docs/gateway.md](docs/gateway.md)).
+`/uncensored` keeps everything on your machine, with no reviews or cloud workers. `homerig setup --preset uncensored` installs [abliterated](https://huggingface.co/blog/mlabonne/abliteration) models, which have had their refusal behaviour removed.
 
 That only applies to homerig's own chat. When Claude Code uses your GPU, Claude reads your prompt and decides what to send, so that route is never fully private, whatever models you have installed.
+
+Abliterated models score lower on work tasks, so if your apps or Claude Code use the GPU too, set `gateway.models` to keep standard models for them ([docs/gateway.md](docs/gateway.md)).
 
 <img src="https://raw.githubusercontent.com/deanyo/homerig/main/docs/uncensored.svg" alt="Uncensored mode and /stats" width="100%">
 
@@ -100,7 +102,7 @@ No model files are included. `homerig setup` picks a set for your hardware:
 | 10 to 15 GB | qwen3:8b, falling back to qwen3:4b | huihui_ai/qwen3-abliterated:8b, falling back to :4b |
 | under 10 GB, or no GPU | qwen3:4b, falling back to qwen3:1.7b | huihui_ai/qwen3-abliterated:4b, falling back to :1.7b |
 
-With 16 GB of GPU memory and 30 GB of RAM it also adds a larger thinker model. You can use any model Ollama runs, including GGUFs from Hugging Face (`hf.co/<user>/<repo>:<quant>`). Settings are covered in [docs/configuration.md](docs/configuration.md).
+With 16 GB of GPU memory and 30 GB of RAM it also adds a larger thinker model. On a 16 GB card, gpt-oss:20b is worth trying for work: in our tests it matched Qwen3 14B on accuracy overall and wrote about twice as fast, though it was less steady at spotting duplicates. You can use any model Ollama runs, including GGUFs from Hugging Face (`hf.co/<user>/<repo>:<quant>`). Settings are covered in [docs/configuration.md](docs/configuration.md).
 
 ## Hardware
 
