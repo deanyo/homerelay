@@ -282,3 +282,26 @@ def test_thinking_is_asked_for_and_given_room(server, monkeypatch):
     assert sent["think"] is False and sent["options"]["num_predict"] == 100
     assert gateway.thinking("gpt-oss:20b", "high") == "high"
     assert post(server + "/v1/chat/completions", {"messages": msg, "reasoning_effort": "max"})[0] == 400
+
+
+def test_ollama_stream_false_is_watched_and_joined(server, monkeypatch):
+    # Found by Claude's review: stream:false went through a plain relay, so a game starting couldn't stop it.
+    monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 13000, "util": 5, "ours": {}})
+
+    def fake_watched(path, payload):
+        assert payload["stream"] is True
+        yield {"message": {"role": "assistant", "content": "po", "thinking": "hm"}, "done": False}
+        yield {"message": {"role": "assistant", "content": "ng"}, "done": False}
+        yield {"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 2}
+    monkeypatch.setattr(gateway, "watched", fake_watched)
+    status, body = post(server + "/api/chat", {"model": "homerig", "stream": False, "messages": []})
+    reply = json.loads(body)
+    assert status == 200 and reply["message"]["content"] == "pong" and reply["message"]["thinking"] == "hm"
+    assert reply["done"] and reply["eval_count"] == 2
+
+    def interrupted(path, payload):
+        yield {"response": "par", "done": False}
+        raise gateway.Yielded("a game started (Wow.exe), so homerig stopped to give it the GPU")
+    monkeypatch.setattr(gateway, "watched", interrupted)
+    status, body = post(server + "/api/generate", {"model": "homerig", "stream": False, "prompt": "x"})
+    assert status == 503 and "Wow.exe" in json.loads(body)["error"]

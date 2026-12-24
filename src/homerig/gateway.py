@@ -448,15 +448,22 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             opts["num_ctx"] = context_for(model)
         start = time.time()
-        if path in ("/api/embed", "/api/embeddings") or body.get("stream") is False:
+        if path in ("/api/embed", "/api/embeddings"):
             log({"outcome": "ok", "api": "ollama", "path": path, "model": model})
             return self.relay("POST", path, body, timeout=GW["deadline_s"])
+        # Always stream from Ollama, so the watchdog can stop it for a game; a stream:false client gets one reply
+        # put together here.
+        whole = body.get("stream") is False
         body["stream"] = True
         arbiter.generating.set()
-        started, final = False, {}
+        started, final, parts = False, {}, []
         try:
             for chunk in watched(path, body):
                 chunk.pop("_ttft", None)
+                if whole:
+                    parts.append(chunk)
+                    final = chunk if chunk.get("done") else final
+                    continue
                 if not started:
                     self.send_response(200)
                     self.send_header("Content-Type", "application/x-ndjson")
@@ -492,6 +499,8 @@ class Handler(BaseHTTPRequestHandler):
             arbiter.generating.clear()
         log({"outcome": "ok", "api": "ollama", "path": path, "model": model, "s": round(time.time() - start, 1),
              "prompt_tokens": final.get("prompt_eval_count", 0), "completion_tokens": final.get("eval_count", 0)})
+        if whole:
+            self.send_json(200, joined(parts, final))
 
     def pause_resume(self, path):
         body = self.read_body()
@@ -615,6 +624,24 @@ class Handler(BaseHTTPRequestHandler):
     def sse(self, obj):
         self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
         self.wfile.flush()
+
+
+def joined(parts, final):
+    """Streamed Ollama chunks as the single reply Ollama gives with stream:false."""
+    out = dict(final)
+    if any("message" in p for p in parts):  # /api/chat
+        msgs = [p.get("message") or {} for p in parts]
+        message = {"role": "assistant", "content": "".join(m.get("content", "") for m in msgs)}
+        thinking = "".join(m.get("thinking", "") for m in msgs)
+        calls = [c for m in msgs for c in m.get("tool_calls") or []]
+        message.update({"thinking": thinking} if thinking else {}, **({"tool_calls": calls} if calls else {}))
+        out["message"] = message
+    else:  # /api/generate
+        out["response"] = "".join(p.get("response", "") for p in parts)
+        thinking = "".join(p.get("thinking", "") for p in parts)
+        if thinking:
+            out["thinking"] = thinking
+    return out
 
 
 def with_virtual_model(tags):
