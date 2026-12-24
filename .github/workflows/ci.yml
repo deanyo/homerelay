@@ -27,18 +27,13 @@ jobs:
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    # macOS runners are often short; a missing one shouldn't turn the whole run red. Not a required check.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS runs in macos.yml: its runners are often short, and a cancelled job turned this whole run red.
+        os: [ubuntu-latest, windows-latest]
         python: ["3.10", "3.13"]
-        exclude:
-          # macOS runners are scarce and queue for a long time; Linux and Windows cover both versions.
-          - os: macos-latest
-            python: "3.10"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
