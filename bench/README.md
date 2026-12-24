@@ -43,6 +43,8 @@ Not automated. Use [PresentMon](https://github.com/GameTechDev/PresentMon) or [C
 
 These are the first runs, before the changes REPORT.md led to (thinking on, temperature 0.2, a 32k context, standard models for work).
 
+After those changes, on the same machine with no game running, `homerig benchmark` with qwen3:14b scored 1.00 on all five tasks in 48 seconds in total (24 December 2026, one run). The older runs below used the abliterated 8B with thinking off.
+
 RTX 4080 Super 16 GB, Ryzen 7 9800X3D, Windows 11, 23 December 2026. World of Warcraft was running, `gpu.policy` balanced, so homerig used `huihui_ai/qwen3-abliterated:8b`. Three repeats, medians:
 
 | Task | Score | Time | Tokens read | Speed |
