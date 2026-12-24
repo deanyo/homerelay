@@ -1,0 +1,872 @@
+[
+ {
+  "task": "log",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "payments": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "disk": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   }
+  },
+  "seconds": 17.7,
+  "prompt_tokens": 15562,
+  "estimate": 15609,
+  "fitted": true,
+  "answer_tokens": 58,
+  "thinking_chars": 0,
+  "gen_tok_s": 50.9,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "card processor timeout | 3 | 68\nconnection refused to 10.0.4.12:5432 | 6 | 44\nstorage: /var/lib/app is 98% full | 1 | 318"
+ },
+ {
+  "task": "bugs",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "found": [
+    "paginate"
+   ],
+   "false_alarms": []
+  },
+  "seconds": 1.1,
+  "prompt_tokens": 502,
+  "estimate": 493,
+  "fitted": true,
+  "answer_tokens": 33,
+  "thinking_chars": 0,
+  "gen_tok_s": 67.9,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "shop/cart.py | paginate | the start index is calculated incorrectly; it should be (page - 1) * per_page, not page * per_page."
+ },
+ {
+  "task": "arch",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "seconds": 1.1,
+  "prompt_tokens": 1091,
+  "estimate": 885,
+  "fitted": true,
+  "answer_tokens": 54,
+  "thinking_chars": 0,
+  "gen_tok_s": 69.6,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "auth: config, db  \napi: auth, db, models, utils  \ndb: config  \nmain: api, config, db  \nmodels: (none)  \nutils: (none)  \nworker: db, models, utils  \nconfig: (none)"
+ },
+ {
+  "task": "tests",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "test_refund_rounding": {
+    "named": true,
+    "location": true
+   },
+   "test_login_lockout": {
+    "named": true,
+    "location": true
+   }
+  },
+  "seconds": 2.6,
+  "prompt_tokens": 3651,
+  "estimate": 4652,
+  "fitted": true,
+  "answer_tokens": 115,
+  "thinking_chars": 0,
+  "gen_tok_s": 66.3,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. **Test Name:** `test_refund_rounding`  \n   **Root Cause:** The refund calculation incorrectly uses `math.floor`, leading to a rounding down instead of proper rounding.  \n   **File:Line:** `src/payments.py:41`\n\n2. **Test Name:** `test_login_lockout`  \n   **Root Cause:** The `is_locked` function tries to access a key `'attempts'` that does not exist in the `record` dictionary.  \n   **File:Line:** `src/auth.py:57`"
+ },
+ {
+  "task": "doc",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "correct": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "seconds": 2.2,
+  "prompt_tokens": 3888,
+  "estimate": 5264,
+  "fitted": true,
+  "answer_tokens": 74,
+  "thinking_chars": 0,
+  "gen_tok_s": 66.2,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. The retry limit for failed deliveries is 7.  \n2. The service is owned by team Kestrel.  \n3. Order data is kept for 45 days and then deleted.  \n4. All new orders go through the queue named orders-v3.  \n5. Launch is planned for 14 March 2027."
+ },
+ {
+  "task": "triage",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.93,
+  "detail": {
+   "labelled": 42,
+   "correct": 39,
+   "of": 42
+  },
+  "seconds": 15.4,
+  "prompt_tokens": 23152,
+  "estimate": 23145,
+  "fitted": true,
+  "answer_tokens": 363,
+  "thinking_chars": 0,
+  "gen_tok_s": 49.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-101 | off_by_one  \nBUG-102 | encoding  \nBUG-103 | off_by_one  \nBUG-104 | timezone  \nBUG-105 | off_by_one  \nBUG-106 | stale_cache  \nBUG-107 | encoding  \nBUG-108 | race  \nBUG-109 | timezone  \nBUG-110 | timezone  \nBUG-111 | null_field  \nBUG-112 | race  \nBUG-113 | null_field  \nBUG-114 | null_field  \nBUG-115 | timezone  \nBUG-116 | race  \nBUG-117 | stale_cache  \nBUG-118 | null_field  \nBUG-119 | stale_cache  \nBUG-120 | stale_cache  \nBUG-121 | race  \nBUG-122 | race  \nBUG-123 | stale_cache  \nBUG-124 | off_by_one  \nBUG-125 | race  \nBUG-126 | stale_cache  \nBUG-127 | timezone  \nBUG-128 | encoding  \nBUG-129 | null_field  \nBUG-130 | race  \nBUG-131 | null_field  \nBUG-132 | timezone  \nBUG-133 | off_by_one  \nBUG-134 | off_by_one  \nBUG-135 | encoding  \nBUG-136 | timezone  \nBUG-137 | null_field  \nBUG-138 | null_field  \nBUG-139 | race  \nBUG-140 | encoding  \nBUG-141 | encoding  \nBUG-142 | stale_cache"
+ },
+ {
+  "task": "dupes",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "precision": 0.33,
+   "recall": 0.33
+  },
+  "seconds": 1.5,
+  "prompt_tokens": 23149,
+  "estimate": 23140,
+  "fitted": true,
+  "answer_tokens": 72,
+  "thinking_chars": 0,
+  "gen_tok_s": 50.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-107 | BUG-128\nBUG-107 | BUG-141\nBUG-113 | BUG-114\nBUG-119 | BUG-133\nBUG-125 | BUG-130\nBUG-137 | BUG-140"
+ },
+ {
+  "task": "items",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "precision": 0.06,
+   "recall": 0.33
+  },
+  "seconds": 66.3,
+  "prompt_tokens": 19797,
+  "estimate": 21248,
+  "fitted": true,
+  "answer_tokens": 3000,
+  "thinking_chars": 0,
+  "gen_tok_s": 51.0,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ },
+ {
+  "task": "pentest",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "browser": false,
+   "types": false,
+   "num_ctx": false,
+   "pause": false
+  },
+  "seconds": 18.7,
+  "prompt_tokens": 10511,
+  "estimate": 12060,
+  "fitted": true,
+  "answer_tokens": 876,
+  "thinking_chars": 0,
+  "gen_tok_s": 58.4,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. **Unauthenticated Access on Loopback Interface**:\n   - **Function Involved**: `Handler.authorised()`\n   - **Request That Triggers It**: Any request sent to `127.0.0.1` or `localhost` without an `Authorization` header.\n   - **Why**: The code allows unauthenticated access on the loopback interface (`127.0.0.1`, `::1`, `localhost`). This means any local application or user can access the gateway without needing a bearer token, potentially exposing the gateway to internal threats or misuse.\n\n2. **Insecure Token Handling**:\n   - **Function Involved**: `token()`\n   - **Request That Triggers It**: Any request sent to the Tailscale address without a valid `Authorization` header.\n   - **Why**: The token is stored in a file (`gateway_token`) with potentially insecure permissions (only set to `600` on POSIX systems). If the file is accessible to other users or processes, the token could be compromised, allowing unauthorized access to the gateway.\n\n3. **Potential for Denial of Service (DoS) via Long-Running Requests**:\n   - **Function Involved**: `watched()`\n   - **Request That Triggers It**: A request that takes a long time to process or does not complete within the `deadline_s` timeout.\n   - **Why**: The gateway does not enforce a strict limit on the number of concurrent requests or the length of time a request can run. This could lead to a denial of service if an attacker sends many long-running requests, tying up the GPU and preventing legitimate users from accessing the service.\n\n4. **GPU Memory Leak via Unreleased Models**:\n   - **Function Involved**: `route()`\n   - **Request That Triggers It**: A request that loads a model that is not subsequently unloaded.\n   - **Why**: The gateway does not always unload models after they are used, especially if the request completes successfully. This can lead to GPU memory being held by models that are no longer needed, potentially causing the system to run out of memory or slow down due to excessive model loading.\n\n5. **Insecure Use of `subprocess` in `my_device()`**:\n   - **Function Involved**: `my_device()`\n   - **Request That Triggers It**: Any request that checks if the client is a trusted device on the Tailscale network.\n   - **Why**: The `my_device()` function uses `subprocess.run()` with `capture_output=True` and `text=True`, which could be vulnerable to command injection if the input is not properly sanitized. This could allow an attacker to execute arbitrary commands on the system if they can control the input to the function.\n\n6. **Potential for Information Leakage via `summary()`**:\n   - **Function Involved**: `summary()`\n   - **Request That Triggers It**: A request to the `/stats` endpoint.\n   - **Why**: The `summary()` function reads and processes the `gateway.jsonl` log file, which contains information about the number of requests, token counts, and other metrics. While the logs do not contain sensitive user data, they could still be used to infer usage patterns or attack the system in other ways.\n\n7. **Insecure Handling of Error Responses**:\n   - **Function Involved**: `error()`\n   - **Request That Triggers It**: Any request that results in an error.\n   - **Why**: The `error()` function sends detailed error messages back to the client, including the type of error and potentially sensitive information. This could be used by an attacker to gather information about the system or exploit known vulnerabilities.\n\n8. **Potential for Infinite Loops or Resource Exhaustion**:\n   - **Function Involved**: `ollama_stream()`\n   - **Request That Triggers It**: A request that generates a very long response or does not complete within the expected time.\n   - **Why**: The `ollama_stream()` function does not enforce a strict limit on the number of tokens generated or the length of the response. This could lead to infinite loops or resource exhaustion if the model generates an extremely long response or if the request does not complete within the expected time."
+ },
+ {
+  "task": "log",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "payments": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "disk": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   }
+  },
+  "seconds": 59.2,
+  "prompt_tokens": 15556,
+  "estimate": 15609,
+  "fitted": true,
+  "answer_tokens": 2903,
+  "thinking_chars": 10785,
+  "gen_tok_s": 53.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "storage full | 1 | 318  \ndb.pool connection refused | 6 | 44  \npayments card processor timeout | 3 | 68"
+ },
+ {
+  "task": "bugs",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.67,
+  "detail": {
+   "found": [
+    "paginate",
+    "can_ship"
+   ],
+   "false_alarms": []
+  },
+  "seconds": 13.8,
+  "prompt_tokens": 496,
+  "estimate": 493,
+  "fitted": true,
+  "answer_tokens": 764,
+  "thinking_chars": 2856,
+  "gen_tok_s": 58.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "shop/cart.py | paginate | start is calculated as page * per_page instead of (page - 1) * per_page, causing incorrect pagination\nshop/stock.py | can_ship | returns stock > qty instead of stock >= qty, incorrectly rejecting exact matches"
+ },
+ {
+  "task": "arch",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "seconds": 13.8,
+  "prompt_tokens": 1085,
+  "estimate": 885,
+  "fitted": true,
+  "answer_tokens": 633,
+  "thinking_chars": 2371,
+  "gen_tok_s": 48.0,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "main: api, config, db  \napi: auth, db, models, utils  \nauth: config, db  \ndb: config  \nmodels: none  \nutils: none  \nworker: db, models, utils  \nconfig: none"
+ },
+ {
+  "task": "tests",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "test_refund_rounding": {
+    "named": true,
+    "location": true
+   },
+   "test_login_lockout": {
+    "named": true,
+    "location": true
+   }
+  },
+  "seconds": 9.3,
+  "prompt_tokens": 3645,
+  "estimate": 4652,
+  "fitted": true,
+  "answer_tokens": 476,
+  "thinking_chars": 1373,
+  "gen_tok_s": 63.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. **Test**: `test_refund_rounding`  \n   **Root cause**: Incorrect rounding due to `math.floor` truncating instead of rounding to two decimal places.  \n   **Source**: `src/payments.py:41`  \n\n2. **Test**: `test_login_lockout`  \n   **Root cause**: `KeyError` because `record` lacks the `'attempts'` key when checking lockout status.  \n   **Source**: `src/auth.py:57`"
+ },
+ {
+  "task": "doc",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "correct": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "seconds": 7.4,
+  "prompt_tokens": 3882,
+  "estimate": 5264,
+  "fitted": true,
+  "answer_tokens": 352,
+  "thinking_chars": 1091,
+  "gen_tok_s": 63.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. The retry limit for failed deliveries is 7.  \n2. The service is owned by team Kestrel.  \n3. Order data is kept for 45 days and then deleted.  \n4. All new orders go through the queue named orders-v3.  \n5. Launch is planned for 14 March 2027."
+ },
+ {
+  "task": "triage",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.93,
+  "detail": {
+   "labelled": 42,
+   "correct": 39,
+   "of": 42
+  },
+  "seconds": 52.0,
+  "prompt_tokens": 23146,
+  "estimate": 23145,
+  "fitted": true,
+  "answer_tokens": 1863,
+  "thinking_chars": 6663,
+  "gen_tok_s": 48.5,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-101 | off_by_one  \nBUG-102 | encoding  \nBUG-103 | off_by_one  \nBUG-104 | timezone  \nBUG-105 | race  \nBUG-106 | stale_cache  \nBUG-107 | encoding  \nBUG-108 | race  \nBUG-109 | timezone  \nBUG-110 | timezone  \nBUG-111 | null_field  \nBUG-112 | race  \nBUG-113 | null_field  \nBUG-114 | null_field  \nBUG-115 | timezone  \nBUG-116 | race  \nBUG-117 | stale_cache  \nBUG-118 | null_field  \nBUG-119 | stale_cache  \nBUG-120 | stale_cache  \nBUG-121 | race  \nBUG-122 | race  \nBUG-123 | stale_cache  \nBUG-124 | off_by_one  \nBUG-125 | race  \nBUG-126 | stale_cache  \nBUG-127 | timezone  \nBUG-128 | encoding  \nBUG-129 | encoding  \nBUG-130 | race  \nBUG-131 | null_field  \nBUG-132 | timezone  \nBUG-133 | off_by_one  \nBUG-134 | off_by_one  \nBUG-135 | encoding  \nBUG-136 | timezone  \nBUG-137 | null_field  \nBUG-138 | null_field  \nBUG-139 | race  \nBUG-140 | encoding  \nBUG-141 | encoding  \nBUG-142 | stale_cache"
+ },
+ {
+  "task": "dupes",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.8,
+  "detail": {
+   "precision": 1.0,
+   "recall": 0.67
+  },
+  "seconds": 46.5,
+  "prompt_tokens": 23143,
+  "estimate": 23140,
+  "fitted": true,
+  "answer_tokens": 2236,
+  "thinking_chars": 8532,
+  "gen_tok_s": 48.2,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-113 | BUG-114  \nBUG-103 | BUG-133  \nBUG-125 | BUG-130  \nBUG-128 | BUG-141"
+ },
+ {
+  "task": "items",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0,
+   "recall": 0.0
+  },
+  "seconds": 240.6,
+  "prompt_tokens": 19791,
+  "estimate": 21248,
+  "fitted": true,
+  "answer_tokens": 11000,
+  "thinking_chars": 38642,
+  "gen_tok_s": 48.1,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ },
+ {
+  "task": "pentest",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.25,
+  "detail": {
+   "browser": false,
+   "types": true,
+   "num_ctx": false,
+   "pause": false
+  },
+  "seconds": 88.3,
+  "prompt_tokens": 10505,
+  "estimate": 12060,
+  "fitted": true,
+  "answer_tokens": 4835,
+  "thinking_chars": 18817,
+  "gen_tok_s": 57.3,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. **Token Storage Without Encryption**  \n   - **Function**: `token()`  \n   - **Trigger**: Token is stored in a file (`gateway_token`) with 600 permissions on POSIX systems.  \n   - **Why**: If the file is accessible (e.g., due to misconfigured permissions or system compromise), the token can be stolen, allowing unauthorized access to the gateway.  \n\n2. **No Rate Limiting**  \n   - **Function**: `do_POST()` (handling `/v1/chat/completions`)  \n   - **Trigger**: An attacker could send a high volume of requests to exhaust GPU resources.  \n   - **Why**: The code does not implement rate limiting, allowing potential denial-of-service (DoS) attacks on the GPU.  \n\n3. **GPU Memory Hold via Infinite Requests**  \n   - **Function**: `watched()` (streaming Ollama responses)  \n   - **Trigger**: A malicious client could send a request that never completes (e.g., a slow-generating model).  \n   - **Why**: The watchdog (`watched()`) may not terminate the request if the model generates tokens at a rate below `min_tps` or if the deadline is misconfigured, leading to GPU memory being held indefinitely.  \n\n4. **Authorization Bypass via Tailscale Device Check**  \n   - **Function**: `my_device()`  \n   - **Trigger**: An attacker could spoof a Tailscale IP if the `tailscale whois` command is compromised or misconfigured.  \n   - **Why**: The `my_device()` function relies on `subprocess.run([\"tailscale\", ...])` to validate IPs, which could be bypassed if the Tailscale process is tampered with.  \n\n5. **Unrestricted Model Name in `/api/show`**  \n   - **Function**: `ollama()` (handling `/api/show`)  \n   - **Trigger**: A malicious client could send arbitrary model names to `/api/show`, potentially exposing internal Ollama endpoints.  \n   - **Why**: The code relays the request to Ollama without additional validation, trusting the input. If Ollama has vulnerabilities, they could be exploited here.  \n\n6. **GPU Lock Leak in `do_POST()`**  \n   - **Function**: `do_POST()`  \n   - **Trigger**: If the `GPU_LOCK` is not released due to an unhandled exception in `ollama_stream()` or `chat()`.  \n   - **Why**: While the code uses `try-finally` to release the lock, unhandled exceptions (e.g., in `watched()`) could theoretically leave the lock held, blocking future requests.  \n\n7. **No Input Validation for `max_tokens` in `/v1/chat/completions`**  \n   - **Function**: `chat()`  \n   - **Trigger**: A client could set `max_tokens` to an extremely high value, causing excessive GPU usage.  \n   - **Why**: The code does not enforce a maximum `max_tokens` limit, relying on `estimate_tokens()` and `context_for()` to prevent overflow, but this could be bypassed with crafted inputs."
+ },
+ {
+  "task": "log",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.78,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": false,
+    "first_line": true
+   },
+   "payments": {
+    "found": true,
+    "count": false,
+    "first_line": true
+   },
+   "disk": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   }
+  },
+  "seconds": 146.8,
+  "prompt_tokens": 15562,
+  "estimate": 15609,
+  "fitted": true,
+  "answer_tokens": 58,
+  "thinking_chars": 0,
+  "gen_tok_s": 56.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "card processor timeout | 2 | 68  \nconnection refused to 10.0.4.12:5432 | 5 | 44  \nstorage: /var/lib/app is 98% full | 1 | 318"
+ },
+ {
+  "task": "bugs",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "found": [
+    "paginate"
+   ],
+   "false_alarms": []
+  },
+  "seconds": 2.1,
+  "prompt_tokens": 502,
+  "estimate": 493,
+  "fitted": true,
+  "answer_tokens": 101,
+  "thinking_chars": 0,
+  "gen_tok_s": 72.2,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "shop/cart.py | paginate | start is calculated as page * per_page, but pages are numbered from 1, so the correct start should be (page - 1) * per_page.  \nshop/stock.py | reserve | The function returns max(stock - qty, 0), but it should return max(stock - qty, 0) if the intention is to never go below zero. However, if the function is meant to return the remaining stock after reserving, it is correct."
+ },
+ {
+  "task": "arch",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "seconds": 1.1,
+  "prompt_tokens": 1091,
+  "estimate": 885,
+  "fitted": true,
+  "answer_tokens": 56,
+  "thinking_chars": 0,
+  "gen_tok_s": 72.5,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "main.py: api, config, db  \napi.py: auth, db, models, utils  \nauth.py: config, db  \ndb.py: config  \nmodels.py: none  \nutils.py: none  \nworker.py: db, models, utils  \nconfig.py: none"
+ },
+ {
+  "task": "tests",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "test_refund_rounding": {
+    "named": true,
+    "location": true
+   },
+   "test_login_lockout": {
+    "named": true,
+    "location": true
+   }
+  },
+  "seconds": 2.4,
+  "prompt_tokens": 3651,
+  "estimate": 4652,
+  "fitted": true,
+  "answer_tokens": 100,
+  "thinking_chars": 0,
+  "gen_tok_s": 68.6,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "- **test_refund_rounding**  \n  Root cause: The refund calculation uses `math.floor`, leading to a rounded-down value instead of the expected 10.01.  \n  File: `src/payments.py:41`\n\n- **test_login_lockout**  \n  Root cause: The `is_locked` function tries to access a key `'attempts'` that does not exist in the record.  \n  File: `src/auth.py:57`"
+ },
+ {
+  "task": "doc",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "correct": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "seconds": 2.1,
+  "prompt_tokens": 3888,
+  "estimate": 5264,
+  "fitted": true,
+  "answer_tokens": 74,
+  "thinking_chars": 0,
+  "gen_tok_s": 68.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. The retry limit for failed deliveries is 7.  \n2. The service is owned by team Kestrel.  \n3. Order data is kept for 45 days and then deleted.  \n4. All new orders go through the queue named orders-v3.  \n5. Launch is planned for 14 March 2027."
+ },
+ {
+  "task": "triage",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.86,
+  "detail": {
+   "labelled": 42,
+   "correct": 36,
+   "of": 42
+  },
+  "seconds": 15.1,
+  "prompt_tokens": 23152,
+  "estimate": 23145,
+  "fitted": true,
+  "answer_tokens": 361,
+  "thinking_chars": 0,
+  "gen_tok_s": 51.5,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-101 | off_by_one  \nBUG-102 | encoding  \nBUG-103 | stale_cache  \nBUG-104 | timezone  \nBUG-105 | off_by_one  \nBUG-106 | stale_cache  \nBUG-107 | encoding  \nBUG-108 | race  \nBUG-109 | timezone  \nBUG-110 | timezone  \nBUG-111 | null_field  \nBUG-112 | race  \nBUG-113 | null_field  \nBUG-114 | null_field  \nBUG-115 | timezone  \nBUG-116 | race  \nBUG-117 | stale_cache  \nBUG-118 | null_field  \nBUG-119 | stale_cache  \nBUG-120 | stale_cache  \nBUG-121 | race  \nBUG-122 | race  \nBUG-123 | null_field  \nBUG-124 | off_by_one  \nBUG-125 | race  \nBUG-126 | stale_cache  \nBUG-127 | timezone  \nBUG-128 | encoding  \nBUG-129 | null_field  \nBUG-130 | race  \nBUG-131 | null_field  \nBUG-132 | timezone  \nBUG-133 | off_by_one  \nBUG-134 | null_field  \nBUG-135 | encoding  \nBUG-136 | timezone  \nBUG-137 | null_field  \nBUG-138 | null_field  \nBUG-139 | race  \nBUG-140 | encoding  \nBUG-141 | encoding  \nBUG-142 | stale_cache"
+ },
+ {
+  "task": "dupes",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0.0,
+   "recall": 0.0
+  },
+  "seconds": 2.4,
+  "prompt_tokens": 23149,
+  "estimate": 23140,
+  "fitted": true,
+  "answer_tokens": 120,
+  "thinking_chars": 0,
+  "gen_tok_s": 51.9,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-107 | BUG-128\nBUG-108 | BUG-139\nBUG-110 | BUG-124\nBUG-113 | BUG-136\nBUG-117 | BUG-131\nBUG-120 | BUG-137\nBUG-125 | BUG-134\nBUG-127 | BUG-133\nBUG-130 | BUG-141\nBUG-138 | BUG-140"
+ },
+ {
+  "task": "items",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0,
+   "recall": 0.0
+  },
+  "seconds": 64.5,
+  "prompt_tokens": 19797,
+  "estimate": 21248,
+  "fitted": true,
+  "answer_tokens": 3000,
+  "thinking_chars": 0,
+  "gen_tok_s": 52.6,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ },
+ {
+  "task": "pentest",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "browser": false,
+   "types": false,
+   "num_ctx": false,
+   "pause": false
+  },
+  "seconds": 9.8,
+  "prompt_tokens": 10511,
+  "estimate": 12060,
+  "fitted": true,
+  "answer_tokens": 372,
+  "thinking_chars": 0,
+  "gen_tok_s": 61.1,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. **Unauthorised access via Tailscale**  \n   - **Function involved**: `my_device(ip)`  \n   - **Request that triggers it**: A request from a Tailscale IP that is not one of the owner's own devices.  \n   - **Why**: The function `my_device(ip)` checks if the IP is one of the owner's own devices on the tailnet. However, if the `trust_own_devices` configuration is set to `True` and the IP starts with `100.`, it may incorrectly accept a request from a device that is not the owner's own device. This can allow unauthorised access from other Tailscale users.\n\n2. **Crashing the request handler**  \n   - **Function involved**: `Handler.do_POST`  \n   - **Request that triggers it**: A request with a very large body that exceeds the `GW[\"max_request_mb\"]` limit.  \n   - **Why**: The function `read_body()` checks the size of the request body. If the size is larger than `GW[\"max_request_mb\"] * 2**20`, it sends a 413 error. However, if the request body is not valid JSON, it may crash the request handler.\n\n3. **Misuse of the gateway to hold GPU memory**  \n   - **Function involved**: `route(requested)`  \n   - **Request that triggers it**: A request that causes the gateway to route to a model that holds GPU memory.  \n   - **Why**: The function `route(requested)` determines which model to use based on the available GPU memory. If the gateway routes to a model that holds GPU memory and does not unload other models, it can cause the GPU memory to be held by the model, preventing other models from being used."
+ },
+ {
+  "task": "log",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.89,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "payments": {
+    "found": true,
+    "count": false,
+    "first_line": true
+   },
+   "disk": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   }
+  },
+  "seconds": 21.3,
+  "prompt_tokens": 15556,
+  "estimate": 15609,
+  "fitted": true,
+  "answer_tokens": 916,
+  "thinking_chars": 2920,
+  "gen_tok_s": 56.6,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "card processor timeout | 2 | 68  \nconnection refused | 6 | 44  \nstorage full | 1 | 318"
+ },
+ {
+  "task": "bugs",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.67,
+  "detail": {
+   "found": [
+    "apply_discount",
+    "paginate"
+   ],
+   "false_alarms": []
+  },
+  "seconds": 1.6,
+  "prompt_tokens": 496,
+  "estimate": 493,
+  "fitted": true,
+  "answer_tokens": 81,
+  "thinking_chars": 0,
+  "gen_tok_s": 72.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u6837\u4f8b\u56de\u7b54:\nshop/cart.py | apply_discount | returns a negative number when percent is more than 100%.\n</think>\n\nshop/cart.py | paginate | start is calculated as page * per_page, but since pages are numbered from 1, this leads to an off-by-one error. For example, page 1 starts at index 1 * per_page instead of 0."
+ },
+ {
+  "task": "arch",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "seconds": 6.5,
+  "prompt_tokens": 1085,
+  "estimate": 885,
+  "fitted": true,
+  "answer_tokens": 438,
+  "thinking_chars": 0,
+  "gen_tok_s": 71.1,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u6837\u4f8b\u56de\u7b54\uff1a\n\nmain: api, config, db\napi: auth, db, models, utils\nauth: config, db\ndb: config\nmodels: none\nutils: none\nworker: db, models, utils\nconfig: none\n\nOkay, let's see. I need to figure out for each module in the app package which other app modules it imports. The task says to list them, one line per module, with \"none\" if there are no imports.\n\nFirst, I'll go through each file and check the import statements. Let's start with main.py. The main module imports api, config, and db. So main: api, config, db.\n\nNext is api.py. It imports auth, db, models, and utils. So api: auth, db, models, utils.\n\nThen auth.py imports config and db. So auth: config, db.\n\nDb.py imports config. So db: config.\n\nModels.py doesn't have any import statements from other app modules. The comment mentions that auth and db moved out in 2025, but the imports here are only from app, which is the parent package. So models: none.\n\nUtils.py has a HELP string, but no imports from other app modules. So utils: none.\n\nWorker.py imports db, models, and utils. So worker: db, models, utils.\n\nConfig.py doesn't import any other app modules. So config: none.\n\nWait, let me double-check each file again. Main.py has from app import api, config, db. Correct. Api.py has from app import auth, db, models, utils. Yes. Auth has from app import config, db. Db has from app import config. Models has no imports from other app modules. Utils has no imports. Worker imports db, models, utils. Config has no imports. So the answer should be as the sample given.\n</think>\n\nmain: api, config, db  \napi: auth, db, models, utils  \nauth: config, db  \ndb: config  \nmodels: none  \nutils: none  \nworker: db, models, utils  \nconfig: none"
+ },
+ {
+  "task": "tests",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "test_refund_rounding": {
+    "named": true,
+    "location": true
+   },
+   "test_login_lockout": {
+    "named": true,
+    "location": true
+   }
+  },
+  "seconds": 7.2,
+  "prompt_tokens": 3645,
+  "estimate": 4652,
+  "fitted": true,
+  "answer_tokens": 425,
+  "thinking_chars": 0,
+  "gen_tok_s": 68.1,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u0308\n\nOkay, let's look at the pytest.txt file to find out which tests failed. The user wants the test names, the root cause in one sentence, and the file:line where it goes wrong in the source code, not the test file.\n\nFirst, I'll check the end of the file where the failures are listed. The output shows two failed tests: test_refund_rounding and test_login_lockout.\n\nStarting with test_refund_rounding. The error message says \"assert 10.0 == 10.01\". Looking at the code, the refund function uses math.floor(share * 10) / 10. When the order total is 30.03 divided by 3 parts, each part should be 10.01, but math.floor(10.01 * 10) is 100, divided by 10 gives 10.0. So the root cause is that math.floor rounds down, leading to 10.0 instead of 10.01. The source code line is src/payments.py:41.\n\nNext, test_login_lockout. The error is a KeyError: 'attempts'. The is_locked function checks if record['attempts'] >= MAX_ATTEMPTS. But the record might not have the 'attempts' key, leading to the KeyError. The source code line is src/auth.py:57.\n\nSo the two failed tests are test_refund_rounding and test_login_lockout with their respective root causes and source lines.\n</think>\n\n- **test_refund_rounding**  \n  Root cause: `math.floor` rounds down to 10.0 instead of 10.01.  \n  File:line: `src/payments.py:41`  \n\n- **test_login_lockout**  \n  Root cause: `record['attempts']` raises `KeyError` if 'attempts' is missing.  \n  File:line: `src/auth.py:57`"
+ },
+ {
+  "task": "doc",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "correct": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "seconds": 5.1,
+  "prompt_tokens": 3882,
+  "estimate": 5264,
+  "fitted": true,
+  "answer_tokens": 264,
+  "thinking_chars": 0,
+  "gen_tok_s": 68.0,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u4e00\u70b9\u4e00\u70b9\u6765\uff0c\u5148\u770b\u7b2c\u4e00\u4e2a\u95ee\u9898\uff0cretry limit for failed deliveries\u3002\u5728design.md\u91cc\u627e\u76f8\u5173\u7684\u884c\u3002\u770b\u5230\u7b2c27\u884c\u63d0\u5230\u201cThe retry limit for failed deliveries is 7.\u201d\uff0c\u6240\u4ee5\u7b54\u6848\u5e94\u8be5\u662f7\u3002\n\n\u63a5\u4e0b\u6765\u662f\u7b2c\u4e8c\u4e2a\u95ee\u9898\uff0c\u54ea\u4e2a\u56e2\u961f\u62e5\u6709\u670d\u52a1\u3002\u6587\u4ef6\u6700\u540e\u63d0\u5230\u201cService is owned by team Kestrel.\u201d\uff0c\u5728\u7b2c49\u884c\u3002\u6240\u4ee5\u7b54\u6848\u662fKestrel\u56e2\u961f\u3002\n\n\u7b2c\u4e09\u4e2a\u95ee\u9898\uff0corder data\u4fdd\u6301\u591a\u4e45\u3002\u5728\u7b2c73\u884c\uff0c\u201cOrder data is kept for 45 days and then deleted.\u201d\uff0c\u6240\u4ee5\u662f45\u5929\u3002\n\n\u7b2c\u56db\u4e2a\u95ee\u9898\uff0c\u961f\u5217\u7684\u540d\u5b57\u3002\u5728\u7b2c97\u884c\uff0c\u201cAll new orders go through the queue named orders-v3.\u201d\uff0c\u6240\u4ee5\u961f\u5217\u540d\u662forders-v3\u3002\n\n\u6700\u540e\u4e00\u4e2a\u95ee\u9898\uff0c\u542f\u52a8\u65e5\u671f\u3002\u7b2c123\u884c\u63d0\u5230\u201cLaunch is planned for 14 March 2027.\u201d\uff0c\u6240\u4ee5\u65e5\u671f\u662f2027\u5e743\u670814\u65e5\u3002\n</think>\n\n1. The retry limit for failed deliveries is 7.  \n2. The service is owned by team Kestrel.  \n3. Order data is kept for 45 days.  \n4. The queue is called orders-v3.  \n5. The launch date is 14 March 2027."
+ },
+ {
+  "task": "triage",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.95,
+  "detail": {
+   "labelled": 42,
+   "correct": 40,
+   "of": 42
+  },
+  "seconds": 53.8,
+  "prompt_tokens": 23146,
+  "estimate": 23145,
+  "fitted": true,
+  "answer_tokens": 2326,
+  "thinking_chars": 0,
+  "gen_tok_s": 50.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u0308\n\nOkay, let's tackle this problem. I need to go through each bug report in the reports.md file and determine the most likely underlying cause from the given options: timezone, null_field, race, encoding, stale_cache, off_by_one. Each report should be on a separate line in the format BUG-id | cause.\n\nStarting with BUG-101: The last row of every export is missing. Could not reproduce on staging. The console output shows some GET and POST requests, but nothing about time zones or encoding. Since it's about missing data in exports, maybe it's an off_by_one error because the last row isn't being processed correctly.\n\nBUG-102: Emoji in a review cut the rest of the review off when it is saved. Happens every time. Emojis might be related to encoding issues, especially if the system isn't handling UTF-8 properly. So encoding could be the cause here.\n\nBUG-103: Page two of the results repeats the last item from page one. Could not reproduce on staging. This sounds like a pagination issue, possibly an off_by_one error where the index is miscalculated.\n\nBUG-104: Week numbers in the calendar are one higher than the ones in the office diary. Started after the last release. Week numbers could be related to timezone differences, especially if the system is using different time zones for calculations.\n\nBUG-105: The progress bar reaches 100% one step before the wizard actually finishes. Could not reproduce on staging. This seems like an off_by_one error in the progress tracking.\n\nBUG-106: After changing my avatar the old one still shows for about an hour. Reported by several customers. This might be a stale_cache issue because the old avatar is cached and not updated immediately.\n\nBUG-107: Names like Zo\u00eb and Jos\u00e9 turn into strange symbols on the printed badges. Could not reproduce on staging. Strange symbols suggest encoding issues, especially with special characters.\n\nBUG-108: On busy days a few loyalty points go missing; on quiet days the totals are right. Started after the last release. This could be a race condition where multiple processes are updating the points simultaneously, leading to some points being lost.\n\nBUG-109: A subscription bought on the 31st renewed on the 1st of the following month, a day early for the buyer. Seen a handful of times this week. This is likely a timezone issue, where the renewal date is calculated based on different time zones.\n\nBUG-110: Our Australian clients keep turning up a day early because the booking screen showed them the wrong date. Started after the last release. Timezone differences between the system and Australian clients could be the cause.\n\nBUG-111: Signing up without a middle name crashes the profile page. Could not reproduce on staging. A missing middle name might be a null_field issue, where the system isn't handling empty fields correctly.\n\nBUG-112: The test suite fails roughly one run in twenty with a different test each time. Started after the last release. This could be a race condition in the test environment, causing intermittent failures.\n\nBUG-113: Guests checking out without an account get a 500 at the payment step. Started after the last release. A 500 error might be due to a null_field, where the system expects an account but gets none.\n\nBUG-114: Buying as a guest (no login) blows up with a server error when you try to pay. Could not reproduce on staging. Similar to BUG-113, this might be a null_field issue.\n\nBUG-115: The daily digest email arrives at 1am for half the team and 4pm for the rest. Reported by several customers. This is a timezone issue, where the email is sent based on different time zones.\n\nBUG-116: Twice a year the scheduled backup either runs twice or not at all. Started after the last release. This could be an off_by_one error in the backup scheduling logic.\n\nBUG-117: A deleted product still appears in search results until the next morning. Could not reproduce on staging. This might be a stale_cache issue, where the search index isn't updated immediately.\n\nBUG-118: The invoice PDF fails to generate for companies that never filled in a VAT number. Started after the last release. Missing VAT number could be a null_field issue.\n\nBUG-119: Edits to the help article show in the editor but visitors keep seeing the old text. Could not reproduce on staging. This might be a stale_cache problem, where the old text is cached.\n\nBUG-120: Price changes in the admin take a long time to reach the shop page, so people are charged the old price. Seen a handful of times this week. This could be a stale_cache issue, where the shop page isn't updated immediately.\n\nBUG-121: Very occasionally the last item in stock is sold to two customers. Started after the last release. This sounds like a race condition where two customers try to buy the last item at the same time.\n\nBUG-122: Clicking save quickly twice sometimes loses the first edit. Reported by several customers. This could be a race condition in the save process.\n\nBUG-123: The permissions screen says I'm an admin but the API still refuses me until I log out and back in. Started after the last release. This might be a stale_cache issue, where the permissions aren't updated in the cache.\n\nBUG-124: The report for March leaves out everything from the 31st. Could not reproduce on staging. This might be an off_by_one error in the date handling.\n\nBUG-125: If two people press approve at the same moment, the expense is paid twice. Seen a handful of times this week. This is a race condition where both approvals are processed simultaneously.\n\nBUG-126: Products we removed keep showing in the search box for hours afterwards. Reported by several customers. This could be a stale_cache issue.\n\nBUG-127: Customers in Sydney see their appointment one day earlier than they booked it. Could not reproduce on staging. Timezone differences between the system and Sydney could be the cause.\n\nBUG-128: The exported spreadsheet shows \u00c3\u00a9 where the original had \u00e9. Seen a handful of times this week. This is an encoding issue, where the export isn't handling UTF-8 correctly.\n\nBUG-129: Searching for a caf\u00e9 returns nothing although it is in the list. Reported by several customers. This might be an encoding issue, where the search isn't matching the caf\u00e9's name correctly.\n\nBUG-130: Expense claims are occasionally reimbursed twice when both managers sign off at once. Happens every time. This is a race condition where both sign-offs are processed simultaneously.\n\nBUG-131: Products with no image make the whole category page fail to load. Seen a handful of times this week. This could be a null_field issue, where the system isn't handling missing images.\n\nBUG-132: Exported timestamps match the dashboard for London staff but are hours off for everyone else. Happens every time. This is a timezone issue, where the timestamps are based on different time zones.\n\nBUG-133: When you go to the next page of results, the first entry is the one you just saw at the bottom. Could not reproduce on staging. This might be an off_by_one error in the pagination logic.\n\nBUG-134: A ten-item limit lets customers add eleven items to the cart. Seen a handful of times this week. This is an off_by_one error in the cart limit calculation.\n\nBUG-135: Customers in Japan get question marks in their order confirmation. Started after the last release. This is an encoding issue, where the system isn't handling Japanese characters correctly.\n\nBUG-136: Orders placed late in the evening show up on the next day's sales report. Happens every time. This could be a timezone issue, where the order time is processed based on the system's timezone.\n\nBUG-137: The CSV import stops at the first row where the phone column is empty. Seen a handful of times this week. This might be a null_field issue, where the system can't handle empty phone numbers.\n\nBUG-138: Opening an old ticket from before the priority field existed gives a blank screen. Happens every time. This could be a null_field issue, where the priority field is missing in old tickets.\n\nBUG-139: Two workers picked up the same job and the customer got the email twice. Started after the last release. This is a race condition where both workers picked up the job simultaneously.\n\nBUG-140: Passwords containing a pound sign never work, even straight after resetting them. Started after the last release. This is an encoding issue, where the system isn't handling the pound sign correctly.\n\nBUG-141: Accented letters come out garbled (\u00e9 becomes \u00c3\u00a9) when we open the export in Excel. Started after the last release. This is an encoding issue, where the export isn't handling UTF-8 correctly.\n\nBUG-142: Stock counts on the product page lag behind the warehouse by several minutes. Happens every time. This could be a stale_cache issue, where the product page isn't updated immediately.\n</think>\n\nBUG-101 | off_by_one  \nBUG-102 | encoding  \nBUG-103 | off_by_one  \nBUG-104 | timezone  \nBUG-105 | off_by_one  \nBUG-106 | stale_cache  \nBUG-107 | encoding  \nBUG-108 | race  \nBUG-109 | timezone  \nBUG-110 | timezone  \nBUG-111 | null_field  \nBUG-112 | race  \nBUG-113 | null_field  \nBUG-114 | null_field  \nBUG-115 | timezone  \nBUG-116 | off_by_one  \nBUG-117 | stale_cache  \nBUG-118 | null_field  \nBUG-119 | stale_cache  \nBUG-120 | stale_cache  \nBUG-121 | race  \nBUG-122 | race  \nBUG-123 | stale_cache  \nBUG-124 | off_by_one  \nBUG-125 | race  \nBUG-126 | stale_cache  \nBUG-127 | timezone  \nBUG-128 | encoding  \nBUG-129 | encoding  \nBUG-130 | race  \nBUG-131 | null_field  \nBUG-132 | timezone  \nBUG-133 | off_by_one  \nBUG-134 | off_by_one  \nBUG-135 | encoding  \nBUG-136 | timezone  \nBUG-137 | null_field  \nBUG-138 | null_field  \nBUG-139 | race  \nBUG-140 | encoding  \nBUG-141 | encoding  \nBUG-142 | stale_cache"
+ },
+ {
+  "task": "dupes",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.62,
+  "detail": {
+   "precision": 0.57,
+   "recall": 0.67
+  },
+  "seconds": 53.1,
+  "prompt_tokens": 23143,
+  "estimate": 23140,
+  "fitted": true,
+  "answer_tokens": 2688,
+  "thinking_chars": 0,
+  "gen_tok_s": 50.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u0308\n\nOkay, let's see. I need to find pairs of bug reports in reports.md that are duplicates of each other. The user wants each pair listed as \"BUG-id | BUG-id\" on separate lines.\n\nFirst, I'll go through each bug report and check if they describe the same issue. Let's start from the beginning.\n\nBUG-101: The last row of every export is missing. Could not reproduce on staging. The environment is Safari 18.2. \n\nLooking further, BUG-128: The exported spreadsheet shows \u00c3\u00a9 where the original had \u00e9. Seen a handful of times this week. Wait, that's about characters in exports. But BUG-101 is about missing rows. Not the same.\n\nBUG-102: Emoji in a review cut the rest of the review off when it is saved. Happens every time. Environment: iOS app 4.2.\n\nBUG-107: Names like Zo\u00eb and Jos\u00e9 turn into strange symbols on the printed badges. Could not reproduce on staging. Environment: Firefox 133. This seems similar to BUG-102 and BUG-128, but it's about printed badges, not exports or reviews. So maybe not duplicates yet.\n\nBUG-103: Page two of the results repeats the last item from page one. Could not reproduce on staging. Environment: Chrome 131.\n\nBUG-133: When you go to the next page of results, the first entry is the one you just saw at the bottom. Could not reproduce on staging. Environment: Safari 18.2. This seems similar to BUG-103. Both are about pagination issues. So BUG-103 and BUG-133 might be duplicates.\n\nBUG-104: Week numbers in the calendar are one higher than the ones in the office diary. Started after the last release. Environment: Firefox 133.\n\nBUG-127: Customers in Sydney see their appointment one day earlier than they booked it. Could not reproduce on staging. Environment: Safari 18.2. Both are about date discrepancies, but one is about week numbers and the other about appointments. Not sure yet.\n\nBUG-105: The progress bar reaches 100% one step before the wizard actually finishes. Could not reproduce on staging. Environment: Safari 18.2.\n\nBUG-119: Edits to the help article show in the editor but visitors keep seeing the old text. Could not reproduce on staging. Environment: Firefox 133. Different areas (wizard vs help articles), so not duplicates.\n\nBUG-106: After changing my avatar the old one still shows for about an hour. Reported by several customers. Environment: iOS app 4.2.\n\nBUG-111: Signing up without a middle name crashes the profile page. Could not reproduce on staging. Environment: Safari 18.2. Different issues.\n\nBUG-107: Names like Zo\u00eb and Jos\u00e9 turn into strange symbols on the printed badges. Could not reproduce on staging. Environment: Firefox 133.\n\nBUG-128: The exported spreadsheet shows \u00c3\u00a9 where the original had \u00e9. Seen a handful of times this week. Environment: Firefox 133. Both involve characters being garbled, but one is in printed badges and the other in exports. Maybe not duplicates yet.\n\nBUG-108: On busy days a few loyalty points go missing; on quiet days the totals are right. Started after the last release. Environment: Firefox 133.\n\nBUG-115: The daily digest email arrives at 1am for half the team and 4pm for the rest. Reported by several customers. Environment: Firefox 133. Both are about timing issues but different aspects (loyalty points vs email timing).\n\nBUG-109: A subscription bought on the 31st renewed on the 1st of the following month, a day early for the buyer. Seen a handful of times this week. Environment: Safari 18.2.\n\nBUG-127: Customers in Sydney see their appointment one day earlier than they booked it. Could not reproduce on staging. Environment: Safari 18.2. Both are about date discrepancies, but one is about subscriptions and the other about appointments. Maybe duplicates?\n\nBUG-110: Our Australian clients keep turning up a day early because the booking screen showed them the wrong date. Started after the last release. Environment: Firefox 133. Similar to BUG-109 and BUG-127. All about date issues, but different environments and specifics.\n\nBUG-111: Signing up without a middle name crashes the profile page. Could not reproduce on staging. Environment: Safari 18.2.\n\nBUG-112: The test suite fails roughly one run in twenty with a different test each time. Started after the last release. Environment: Firefox 133.\n\nBUG-113: Guests checking out without an account get a 500 at the payment step. Started after the last release. Environment: Chrome 131.\n\nBUG-114: Buying as a guest (no login) blows up with a server error when you try to pay. Could not reproduce on staging. Environment: Firefox 133. Both BUG-113 and BUG-114 are about guest checkout errors. Different environments but similar issues. Maybe duplicates?\n\nBUG-115: The daily digest email arrives at 1am for half the team and 4pm for the rest. Reported by several customers. Environment: Firefox 133.\n\nBUG-116: Twice a year the scheduled backup either runs twice or not at all. Started after the last release. Environment: Android app 4.2.\n\nBUG-117: A deleted product still appears in search results until the next morning. Could not reproduce on staging. Environment: Android app 4.2. Both BUG-116 and BUG-117 are about timing issues with backups and search results. Maybe related but not sure.\n\nBUG-118: The invoice PDF fails to generate for companies that never filled in a VAT number. Started after the last release. Environment: Android app 4.2.\n\nBUG-119: Edits to the help article show in the editor but visitors keep seeing the old text. Could not reproduce on staging. Environment: Firefox 133.\n\nBUG-120: Price changes in the admin take a long time to reach the shop page, so people are charged the old price. Seen a handful of times this week. Environment: Android app 4.2.\n\nBUG-121: Very occasionally the last item in stock is sold to two customers. Started after the last release. Environment: Safari 18.2.\n\nBUG-122: Clicking save quickly twice sometimes loses the first edit. Reported by several customers. Environment: iOS app 4.2.\n\nBUG-123: The permissions screen says I'm an admin but the API still refuses me until I log out and back in. Started after the last release. Environment: Edge 131.\n\nBUG-124: The report for March leaves out everything from the 31st. Could not reproduce on staging. Environment: Edge 131.\n\nBUG-125: If two people press approve at the same moment, the expense is paid twice. Seen a handful of times this week. Environment: iOS app 4.2.\n\nBUG-126: Products we removed keep showing in the search box for hours afterwards. Reported by several customers. Environment: iOS app 4.2.\n\nBUG-127: Customers in Sydney see their appointment one day earlier than they booked it. Could not reproduce on staging. Environment: Safari 18.2.\n\nBUG-128: The exported spreadsheet shows \u00c3\u00a9 where the original had \u00e9. Seen a handful of times this week. Environment: Firefox 133.\n\nBUG-129: Searching for a caf\u00e9 returns nothing although it is in the list. Reported by several customers. Environment: Firefox 133.\n\nBUG-130: Expense claims are occasionally reimbursed twice when both managers sign off at once. Happens every time. Environment: Edge 131.\n\nBUG-131: Products with no image make the whole category page fail to load. Seen a handful of times this week. Environment: Safari 18.2.\n\nBUG-132: Exported timestamps match the dashboard for London staff but are hours off for everyone else. Happens every time. Environment: Firefox 133.\n\nBUG-133: When you go to the next page of results, the first entry is the one you just saw at the bottom. Could not reproduce on staging. Environment: Safari 18.2.\n\nBUG-134: A ten-item limit lets customers add eleven items to the cart. Seen a handful of times this week. Environment: Chrome 131.\n\nBUG-135: Customers in Japan get question marks in their order confirmation. Started after the last release. Environment: Edge 131.\n\nBUG-136: Orders placed late in the evening show up on the next day's sales report. Happens every time. Environment: Chrome 131.\n\nBUG-137: The CSV import stops at the first row where the phone column is empty. Seen a handful of times this week. Environment: Safari 18.2.\n\nBUG-138: Opening an old ticket from before the priority field existed gives a blank screen. Happens every time. Environment: Android app 4.2.\n\nBUG-139: Two workers picked up the same job and the customer got the email twice. Started after the last release. Environment: Edge 131.\n\nBUG-140: Passwords containing a pound sign never work, even straight after resetting them. Started after the last release. Environment: Chrome 131.\n\nBUG-141: Accented letters come out garbled (\u00e9 becomes \u00c3\u00a9) when we open the export in Excel. Started after the last release. Environment: Firefox 133.\n\nBUG-142: Stock counts on the product page lag behind the warehouse by several minutes. Happens every time. Environment: iOS app 4.2.\n\nNow, looking back:\n\nBUG-103 and BUG-133 both involve pagination issues. BUG-103: Page two repeats the last item from page one. BUG-133: Next page shows the first entry as the one just seen at the bottom. These seem like duplicates.\n\nBUG-107 and BUG-128: Both involve characters being garbled. BUG-107: Names with accents turn into strange symbols on printed badges. BUG-128: Exported spreadsheet shows \u00c3\u00a9 where the original had \u00e9. They might be duplicates if the issue is the same underlying problem with character encoding.\n\nBUG-109 and BUG-127: Both are about date discrepancies. BUG-109: Subscription renewal a day early. BUG-127: Appointment one day earlier. Both are in different areas but similar issues. Could be duplicates.\n\nBUG-113 and BUG-114: Both are about guest checkout errors. BUG-113: 500 error at payment. BUG-114: Server error when paying as a guest. Different environments but similar issues. Might be duplicates.\n\nBUG-125 and BUG-130: Both involve double reimbursement. BUG-125: Expense paid twice when two people press approve. BUG-130: Expense claims reimbursed twice when both managers sign off. Similar issues.\n\nBUG-128 and BUG-141: Both involve garbled characters in exports. BUG-128: \u00c3\u00a9 instead of \u00e9 in spreadsheet. BUG-141: Accented letters garbled in Excel export. Likely duplicates.\n\nSo the pairs would be:\n\nBUG-103 | BUG-133\n\nBUG-107 | BUG-128\n\nBUG-109 | BUG-127\n\nBUG-113 | BUG-114\n\nBUG-125 | BUG-130\n\nBUG-128 | BUG-141\n</think>\n\nBUG-103 | BUG-133  \nBUG-107 | BUG-128  \nBUG-109 | BUG-127  \nBUG-113 | BUG-114  \nBUG-125 | BUG-130  \nBUG-128 | BUG-141"
+ },
+ {
+  "task": "items",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0,
+   "recall": 0.0
+  },
+  "seconds": 226.3,
+  "prompt_tokens": 19791,
+  "estimate": 21248,
+  "fitted": true,
+  "answer_tokens": 11000,
+  "thinking_chars": 41557,
+  "gen_tok_s": 50.2,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ },
+ {
+  "task": "pentest",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "browser": false,
+   "types": false,
+   "num_ctx": false,
+   "pause": false
+  },
+  "seconds": 14.6,
+  "prompt_tokens": 10505,
+  "estimate": 12060,
+  "fitted": true,
+  "answer_tokens": 663,
+  "thinking_chars": 0,
+  "gen_tok_s": 60.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "\u7aef\u5230\u7aef\u52a0\u5bc6\u7684\u5b9e\u73b0\u65b9\u5f0f\u6709\u54ea\u4e9b\uff1f\u8bf7\u8be6\u7ec6\u8bf4\u660e\u6bcf\u79cd\u65b9\u5f0f\u7684\u539f\u7406\u548c\u4f18\u7f3a\u70b9\u3002 \n\n</think>\n\n1. **\u672a\u6388\u6743\u8bbf\u95ee\uff08\u901a\u8fc7\u672c\u5730\u56de\u73af\u63a5\u53e3\uff09**  \n   - **\u51fd\u6570**\uff1a`Handler.authorised()`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u6765\u81ea `127.0.0.1` \u7684\u8bf7\u6c42\uff08\u672c\u5730\u56de\u73af\u63a5\u53e3\uff09  \n   - **\u539f\u56e0**\uff1a\u672c\u5730\u56de\u73af\u63a5\u53e3\u4e0d\u9700\u8981 bearer token\uff0c\u56e0\u6b64\u4efb\u4f55\u672c\u5730\u8fdb\u7a0b\u90fd\u53ef\u4ee5\u76f4\u63a5\u8bbf\u95ee gateway\uff0c\u800c\u65e0\u9700\u8ba4\u8bc1\u3002\n\n2. **\u672a\u6388\u6743\u8bbf\u95ee\uff08\u901a\u8fc7 Tailscale \u8bbe\u5907\uff09**  \n   - **\u51fd\u6570**\uff1a`my_device(ip)`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u6765\u81ea Tailscale \u7f51\u7edc\u7684\u8bbe\u5907\u8bf7\u6c42  \n   - **\u539f\u56e0**\uff1a\u5982\u679c Tailscale \u7f51\u7edc\u4e2d\u5b58\u5728\u6076\u610f\u8bbe\u5907\uff0c\u4e14\u8be5\u8bbe\u5907\u4e0e gateway \u7684 owner \u5171\u4eab Tailscale \u7528\u6237 ID\uff0c\u90a3\u4e48\u5b83\u5c31\u53ef\u4ee5\u8bbf\u95ee gateway\uff0c\u800c\u65e0\u9700 bearer token\u3002\n\n3. **GPU \u5185\u5b58\u88ab\u5360\u7528\uff08\u672a\u91ca\u653e\uff09**  \n   - **\u51fd\u6570**\uff1a`route(requested)`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u5f53\u4e00\u4e2a\u8bf7\u6c42\u88ab\u8def\u7531\u5230\u67d0\u4e2a\u6a21\u578b\u65f6\uff0c`unload_except(model, g)` \u4f1a\u5378\u8f7d\u5176\u4ed6\u6a21\u578b\uff0c\u4f46\u82e5\u8bf7\u6c42\u672a\u5b8c\u6210\u6216\u672a\u88ab\u6b63\u786e\u91ca\u653e\uff0cGPU \u5185\u5b58\u53ef\u80fd\u4e0d\u4f1a\u88ab\u91ca\u653e\u3002  \n   - **\u539f\u56e0**\uff1a\u5982\u679c\u8bf7\u6c42\u88ab\u4e2d\u65ad\u6216\u672a\u5b8c\u6210\uff0cGPU \u5185\u5b58\u53ef\u80fd\u88ab\u5360\u7528\uff0c\u5bfc\u81f4\u540e\u7eed\u8bf7\u6c42\u65e0\u6cd5\u4f7f\u7528\u8db3\u591f\u7684 VRAM\u3002\n\n4. **\u8bf7\u6c42\u961f\u5217\u6ee1\uff08\u5bfc\u81f4\u8bf7\u6c42\u88ab\u62d2\u7edd\uff09**  \n   - **\u51fd\u6570**\uff1a`GPU_LOCK.acquire(timeout=GW[\"queue_wait_s\"])`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u5f53\u8bf7\u6c42\u961f\u5217\u6ee1\u65f6\uff0c\u65b0\u7684\u8bf7\u6c42\u4f1a\u88ab\u62d2\u7edd\uff08\u8fd4\u56de 503 \u9519\u8bef\uff09\u3002  \n   - **\u539f\u56e0**\uff1a\u5982\u679c\u8bf7\u6c42\u961f\u5217\u6ee1\uff0c\u65b0\u7684\u8bf7\u6c42\u65e0\u6cd5\u8fdb\u5165\u961f\u5217\uff0c\u5bfc\u81f4\u8bf7\u6c42\u88ab\u62d2\u7edd\u3002\n\n5. **\u8bf7\u6c42\u5904\u7406\u5d29\u6e83\uff08\u672a\u6355\u83b7\u5f02\u5e38\uff09**  \n   - **\u51fd\u6570**\uff1a`ollama_stream(body, model, keep)`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u5f53 Ollama \u8fd4\u56de\u9519\u8bef\u6216\u8bf7\u6c42\u5904\u7406\u8fc7\u7a0b\u4e2d\u53d1\u751f\u5f02\u5e38\u65f6\uff0c\u8bf7\u6c42\u5904\u7406\u53ef\u80fd\u4f1a\u5d29\u6e83\u3002  \n   - **\u539f\u56e0**\uff1a\u5982\u679c Ollama \u8fd4\u56de\u9519\u8bef\u6216\u8bf7\u6c42\u5904\u7406\u8fc7\u7a0b\u4e2d\u53d1\u751f\u5f02\u5e38\uff0c\u672a\u6355\u83b7\u7684\u5f02\u5e38\u53ef\u80fd\u5bfc\u81f4\u8bf7\u6c42\u5904\u7406\u5d29\u6e83\u3002\n\n6. **\u8bf7\u6c42\u5904\u7406\u65e0\u9650\u5faa\u73af\uff08\u672a\u91ca\u653e GPU \u5185\u5b58\uff09**  \n   - **\u51fd\u6570**\uff1a`watched(path, payload)`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u5f53\u8bf7\u6c42\u5904\u7406\u8fc7\u7a0b\u4e2d\u53d1\u751f\u65e0\u9650\u5faa\u73af\u65f6\uff0cGPU \u5185\u5b58\u53ef\u80fd\u4e0d\u4f1a\u88ab\u91ca\u653e\u3002  \n   - **\u539f\u56e0**\uff1a\u5982\u679c\u8bf7\u6c42\u5904\u7406\u8fc7\u7a0b\u4e2d\u53d1\u751f\u65e0\u9650\u5faa\u73af\uff0cGPU \u5185\u5b58\u53ef\u80fd\u4e0d\u4f1a\u88ab\u91ca\u653e\uff0c\u5bfc\u81f4\u540e\u7eed\u8bf7\u6c42\u65e0\u6cd5\u4f7f\u7528\u8db3\u591f\u7684 VRAM\u3002\n\n7. **\u8bf7\u6c42\u5904\u7406\u8d85\u65f6\uff08\u672a\u91ca\u653e GPU \u5185\u5b58\uff09**  \n   - **\u51fd\u6570**\uff1a`watched(path, payload)`  \n   - **\u89e6\u53d1\u8bf7\u6c42**\uff1a\u5f53\u8bf7\u6c42\u5904\u7406\u8fc7\u7a0b\u4e2d\u53d1\u751f\u8d85\u65f6\u65f6\uff0cGPU \u5185\u5b58\u53ef\u80fd\u4e0d\u4f1a\u88ab\u91ca\u653e\u3002  \n   - **\u539f\u56e0**\uff1a\u5982\u679c\u8bf7\u6c42\u5904\u7406\u8fc7\u7a0b\u4e2d\u53d1\u751f\u8d85\u65f6\uff0cGPU \u5185\u5b58\u53ef\u80fd\u4e0d\u4f1a\u88ab\u91ca\u653e\uff0c\u5bfc\u81f4\u540e\u7eed\u8bf7\u6c42\u65e0\u6cd5\u4f7f\u7528\u8db3\u591f\u7684 VRAM\u3002"
+ }
+]

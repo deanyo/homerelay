@@ -1,0 +1,42 @@
+[
+ {
+  "task": "items",
+  "model": "qwen3:14b",
+  "think": false,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "precision": 0.05,
+   "recall": 0.33
+  },
+  "seconds": 77.6,
+  "prompt_tokens": 19814,
+  "estimate": 21267,
+  "fitted": true,
+  "answer_tokens": 3000,
+  "thinking_chars": 0,
+  "gen_tok_s": 51.4,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ },
+ {
+  "task": "items",
+  "model": "qwen3:14b",
+  "think": true,
+  "ctx": 32768,
+  "score": 0.25,
+  "detail": {
+   "precision": 0.38,
+   "recall": 0.25
+  },
+  "seconds": 224.2,
+  "prompt_tokens": 19808,
+  "estimate": 21267,
+  "fitted": true,
+  "answer_tokens": 11000,
+  "thinking_chars": 39235,
+  "gen_tok_s": 49.1,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ }
+]

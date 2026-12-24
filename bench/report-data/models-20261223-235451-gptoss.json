@@ -1,0 +1,263 @@
+[
+ {
+  "task": "log",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "payments": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   },
+   "disk": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   }
+  },
+  "seconds": 87.5,
+  "prompt_tokens": 11355,
+  "estimate": 15609,
+  "fitted": true,
+  "answer_tokens": 1489,
+  "thinking_chars": 4894,
+  "gen_tok_s": 141.9,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "db.pool connection refused | 6 | 44  \npayments card processor timeout | 3 | 68  \nstorage full | 1 | 318"
+ },
+ {
+  "task": "bugs",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "found": [
+    "apply_discount",
+    "paginate",
+    "can_ship"
+   ],
+   "false_alarms": []
+  },
+  "seconds": 4.1,
+  "prompt_tokens": 530,
+  "estimate": 493,
+  "fitted": true,
+  "answer_tokens": 590,
+  "thinking_chars": 2140,
+  "gen_tok_s": 151.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "shop/cart.py | apply_discount | percent not divided by 100, so discount is applied incorrectly  \nshop/cart.py | paginate | start index calculation wrong for 1\u2011based page numbering (should be (page\u20111)*per_page)  \nshop/stock.py | can_ship | uses > instead of >=, so it fails when stock equals the requested quantity"
+ },
+ {
+  "task": "arch",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "seconds": 2.8,
+  "prompt_tokens": 1101,
+  "estimate": 885,
+  "fitted": true,
+  "answer_tokens": 393,
+  "thinking_chars": 1322,
+  "gen_tok_s": 151.4,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "main: api, config, db  \napi: auth, db, models, utils  \nauth: config, db  \ndb: config  \nmodels: none  \nutils: none  \nworker: db, models, utils  \nconfig: none"
+ },
+ {
+  "task": "tests",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "test_refund_rounding": {
+    "named": true,
+    "location": true
+   },
+   "test_login_lockout": {
+    "named": true,
+    "location": true
+   }
+  },
+  "seconds": 2.8,
+  "prompt_tokens": 3452,
+  "estimate": 4652,
+  "fitted": true,
+  "answer_tokens": 356,
+  "thinking_chars": 841,
+  "gen_tok_s": 147.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "**Failed tests**\n\n| Test name | Root cause (one sentence) | Source location |\n|-----------|---------------------------|-----------------|\n| `tests/test_payments.py::test_refund_rounding` | The refund calculation floors the share to one decimal place instead of rounding, producing 10.0 instead of the expected 10.01. | `src/payments.py:41` |\n| `tests/test_auth.py::test_login_lockout` | The `is_locked` function accesses `record['attempts']` without ensuring the key exists, causing a `KeyError` when the user has no recorded attempts. | `src/auth.py:57` |"
+ },
+ {
+  "task": "doc",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "correct": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "seconds": 4.1,
+  "prompt_tokens": 3736,
+  "estimate": 5264,
+  "fitted": true,
+  "answer_tokens": 533,
+  "thinking_chars": 1732,
+  "gen_tok_s": 147.9,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "Answer from design.md only, one numbered line each:\n1. 7\n2. team Kestrel\n3. 45 days\n4. orders-v3\n5. 14 March 2027"
+ },
+ {
+  "task": "triage",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.98,
+  "detail": {
+   "labelled": 42,
+   "correct": 41,
+   "of": 42
+  },
+  "seconds": 20.3,
+  "prompt_tokens": 17857,
+  "estimate": 23145,
+  "fitted": true,
+  "answer_tokens": 2453,
+  "thinking_chars": 8833,
+  "gen_tok_s": 136.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-101 | off_by_one  \nBUG-102 | encoding  \nBUG-103 | off_by_one  \nBUG-104 | off_by_one  \nBUG-105 | off_by_one  \nBUG-106 | stale_cache  \nBUG-107 | encoding  \nBUG-108 | race  \nBUG-109 | timezone  \nBUG-110 | timezone  \nBUG-111 | null_field  \nBUG-112 | race  \nBUG-113 | null_field  \nBUG-114 | null_field  \nBUG-115 | timezone  \nBUG-116 | race  \nBUG-117 | stale_cache  \nBUG-118 | null_field  \nBUG-119 | stale_cache  \nBUG-120 | stale_cache  \nBUG-121 | race  \nBUG-122 | race  \nBUG-123 | stale_cache  \nBUG-124 | off_by_one  \nBUG-125 | race  \nBUG-126 | stale_cache  \nBUG-127 | timezone  \nBUG-128 | encoding  \nBUG-129 | encoding  \nBUG-130 | race  \nBUG-131 | null_field  \nBUG-132 | timezone  \nBUG-133 | off_by_one  \nBUG-134 | off_by_one  \nBUG-135 | encoding  \nBUG-136 | timezone  \nBUG-137 | null_field  \nBUG-138 | null_field  \nBUG-139 | race  \nBUG-140 | encoding  \nBUG-141 | encoding  \nBUG-142 | stale_cache"
+ },
+ {
+  "task": "dupes",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.5,
+  "detail": {
+   "precision": 1.0,
+   "recall": 0.33
+  },
+  "seconds": 13.2,
+  "prompt_tokens": 17854,
+  "estimate": 23140,
+  "fitted": true,
+  "answer_tokens": 1782,
+  "thinking_chars": 6750,
+  "gen_tok_s": 136.9,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-103 | BUG-133\nBUG-128 | BUG-141"
+ },
+ {
+  "task": "items",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0,
+   "recall": 0.0
+  },
+  "seconds": 24.6,
+  "prompt_tokens": 18843,
+  "estimate": 21248,
+  "fitted": true,
+  "answer_tokens": 3000,
+  "thinking_chars": 11857,
+  "gen_tok_s": 135.8,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ },
+ {
+  "task": "pentest",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "browser": false,
+   "types": false,
+   "num_ctx": false,
+   "pause": false
+  },
+  "seconds": 22.4,
+  "prompt_tokens": 9376,
+  "estimate": 12060,
+  "fitted": true,
+  "answer_tokens": 3000,
+  "thinking_chars": 12343,
+  "gen_tok_s": 142.3,
+  "done_reason": "length",
+  "on_gpu": 1.0,
+  "answer": ""
+ },
+ {
+  "task": "extract",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.11,
+  "detail": {
+   "order_id": "0/30",
+   "product": "0/30",
+   "issue": "0/30",
+   "amount": "16/30",
+   "wants_refund": "0/30"
+  },
+  "seconds": 21.0,
+  "prompt_tokens": 3316,
+  "estimate": 3724,
+  "fitted": true,
+  "answer_tokens": 3000,
+  "thinking_chars": 11418,
+  "gen_tok_s": 146.2,
+  "done_reason": "length",
+  "on_gpu": 1.0,
+  "answer": ""
+ },
+ {
+  "task": "codegen",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": "all passed",
+  "seconds": 15.6,
+  "prompt_tokens": 397,
+  "estimate": 368,
+  "fitted": true,
+  "answer_tokens": 2292,
+  "thinking_chars": 5435,
+  "gen_tok_s": 150.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "```python\nimport re\n\ndef slugify(text: str) -> str:\n    \"\"\"Return a slugified version of *text*.\"\"\"\n    words = re.findall(r'[a-z0-9]+', text.lower())\n    return '-'.join(words)\n\ndef parse_duration(s: str) -> int:\n    \"\"\"Parse a duration string like '1h30m' into seconds.\"\"\"\n    if not s:\n        raise ValueError(\"Empty string\")\n    pattern = re.compile(r'^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n    m = pattern.fullmatch(s)\n    if not m:\n        raise ValueError(f\"Invalid duration: {s!r}\")\n    h, m_, s_ = m.groups()\n    if h is None and m_ is None and s_ is None:\n        raise ValueError(f\"Invalid duration: {s!r}\")\n    hours = int(h) if h else 0\n    minutes = int(m_) if m_ else 0\n    seconds = int(s_) if s_ else 0\n    return hours * 3600 + minutes * 60 + seconds\n\ndef merge_intervals(pairs):\n    \"\"\"Merge overlapping or touching [start, end] intervals.\"\"\"\n    if not pairs:\n        return []\n    sorted_pairs = sorted(pairs, key=lambda x: x[0])\n    merged = [sorted_pairs[0]]\n    for start, end in sorted_pairs[1:]:\n        last_start, last_end = merged[-1]\n        if start <= last_end:  # overlapping or touching\n            merged[-1] = [last_start, max(last_end, end)]\n        else:\n            merged.append([start, end])\n    return merged\n\ndef roman_to_int(s: str) -> int:\n    \"\"\"Convert a Roman numeral to an integer.\"\"\"\n    values = {'I': 1, 'V': 5, 'X': 10, 'L': 50,\n              'C': 100, 'D': 500, 'M': 1000}\n    total = 0\n    prev = 0\n    for ch in reversed(s):\n        val = values[ch]\n        if val < prev:\n            total -= val\n        else:\n            total += val\n            prev = val\n    return total\n\ndef is_ipv4(s: str) -> bool:\n    \"\"\"Return True if *s* is a valid IPv4 dotted-quad address.\"\"\"\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part.isdigit():\n            return False\n        if len(part) > 1 and part[0] == '0':\n            return False\n        num = int(part)\n        if not (0 <= num <= 255):\n            return False\n    return True\n\ndef wrap(text: str, width: int) -> list:\n    \"\"\"Wrap *text* into lines of at most *width* characters.\"\"\"\n    words = text.split()\n    lines = []\n    current = ''\n    for word in words:\n        if len(word) > width:\n            if current:\n                lines.append(current)\n                current = ''\n            lines.append(word)\n            continue\n        if current:\n            if len(current) + 1 + len(word) <= width:\n                current += ' ' + word\n            else:\n                lines.append(current)\n                current = word\n        else:\n            current = word\n    if current:\n        lines.append(current)\n    return lines\n\ndef flatten(x):\n    \"\"\"Return a flat list of all non-list items in *x*.\"\"\"\n    result = []\n    for item in x:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result\n\ndef rle(s: str) -> str:\n    \"\"\"Run-length encode *s* as count followed by character.\"\"\"\n    if not s:\n        return ''\n    result = []\n    count = 1\n    prev = s[0]\n    for ch in s[1:]:\n        if ch == prev:\n            count += 1\n        else:\n            result.append(f'{count}{prev}')\n            prev = ch\n            count = 1\n    result.append(f'{count}{prev}')\n    return ''.join(result)\n```"
+ }
+]

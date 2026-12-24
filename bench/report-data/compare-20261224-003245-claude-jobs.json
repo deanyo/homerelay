@@ -1,0 +1,144 @@
+{
+ "model": "sonnet",
+ "houtini_model": "huihui_ai/qwen3-abliterated:8b",
+ "label": "claude-jobs",
+ "homerig_models": {
+  "orchestrator": [
+   "huihui_ai/qwen3-abliterated:14b",
+   16384
+  ],
+  "orchestrator_light": [
+   "huihui_ai/qwen3-abliterated:8b",
+   12288
+  ]
+ },
+ "rows": [
+  {
+   "strategy": "A",
+   "task": "extract",
+   "wall_s": 10.7,
+   "answer": "{\"email\":1,\"order_id\":\"41190\",\"product\":\"Nimbus desk lamp\",\"issue\":\"wrong_item\",\"amount\":367.64,\"wants_refund\":false}\n{\"email\":2,\"order_id\":\"82041\",\"product\":\"Summit tent\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":3,\"order_id\":\"60804\",\"product\":\"Pixel backpack\",\"issue\":\"billing\",\"amount\":295.33,\"wants_refund\":false}\n{\"email\":4,\"order_id\":\"49456\",\"product\":\"Pixel backpack\",\"issue\":\"billing\",\"amount\":236.00,\"wants_refund\":false}\n{\"email\":5,\"order_id\":\"95919\",\"product\":\"Orbit smartwatch\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":true}\n{\"email\":6,\"order_id\":\"64420\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":7,\"order_id\":\"63469\",\"product\":\"Cedar bookshelf\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":false}\n{\"email\":8,\"order_id\":\"76457\",\"product\":\"Cedar bookshelf\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":false}\n{\"email\":9,\"order_id\":\"92226\",\"product\":\"Kettle One\",\"issue\":\"billing\",\"amount\":150.87,\"wants_refund\":false}\n{\"email\":10,\"order_id\":\"49142\",\"product\":\"Kettle One\",\"issue\":\"late\",\"amount\":155.12,\"wants_refund\":false}\n{\"email\":11,\"order_id\":\"34562\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":54.21,\"wants_refund\":false}\n{\"email\":12,\"order_id\":\"39494\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":13,\"order_id\":\"93123\",\"product\":\"Pixel backpack\",\"issue\":\"wrong_item\",\"amount\":176.61,\"wants_refund\":true}\n{\"email\":14,\"order_id\":\"39109\",\"product\":\"Aero 2 headphones\",\"issue\":\"billing\",\"amount\":337.13,\"wants_refund\":false}\n{\"email\":15,\"order_id\":\"66346\",\"product\":\"Aero 2 headphones\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":16,\"order_id\":\"18043\",\"product\":\"Kettle One\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":17,\"order_id\":\"52351\",\"product\":\"Aero 2 headphones\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":18,\"order_id\":\"57295\",\"product\":\"Cedar bookshelf\",\"issue\":\"late\",\"amount\":395.39,\"wants_refund\":true}\n{\"email\":19,\"order_id\":\"95232\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":254.83,\"wants_refund\":true}\n{\"email\":20,\"order_id\":\"87319\",\"product\":\"TrailPro running shoes\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":false}\n{\"email\":21,\"order_id\":\"96807\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":false}\n{\"email\":22,\"order_id\":\"96403\",\"product\":\"Pixel backpack\",\"issue\":\"late\",\"amount\":330.49,\"wants_refund\":false}\n{\"email\":23,\"order_id\":\"83877\",\"product\":\"Orbit smartwatch\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":false}\n{\"email\":24,\"order_id\":\"61606\",\"product\":\"Cedar bookshelf\",\"issue\":\"wrong_item\",\"amount\":245.79,\"wants_refund\":false}\n{\"email\":25,\"order_id\":\"98323\",\"product\":\"Summit tent\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":26,\"order_id\":\"80521\",\"product\":\"Cedar bookshelf\",\"issue\":\"billing\",\"amount\":244.16,\"wants_refund\":false}\n{\"email\":27,\"order_id\":\"72860\",\"product\":\"Orbit smartwatch\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":28,\"order_id\":\"43314\",\"product\":\"Orbit smartwatch\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":29,\"order_id\":\"21262\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":116.71,\"wants_refund\":true}\n{\"email\":30,\"order_id\":\"74223\",\"product\":\"Pixel backpack\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":false}",
+   "turns": 3,
+   "claude_s": 10.0,
+   "input_tokens": 6,
+   "cache_write_tokens": 6309,
+   "cache_read_tokens": 18237,
+   "output_tokens": 1719,
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "is_error": false,
+   "tool_calls": [
+    {
+     "name": "Read",
+     "result_chars": 8028,
+     "error": false,
+     "input": {
+      "file_path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-extract-4nr2sue9\\inbox.txt"
+     }
+    },
+    {
+     "name": "Grep",
+     "result_chars": 14,
+     "error": false,
+     "input": {
+      "pattern": "zzz",
+      "path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-extract-4nr2sue9\\inbox.txt"
+     }
+    }
+   ],
+   "file_chars_into_claude": 8042,
+   "delegated": 0,
+   "delegation_chars_into_claude": 0,
+   "delegation_failed": 0,
+   "reads_after_delegating": 0,
+   "local_prompt_tokens": 0,
+   "local_completion_tokens": 0,
+   "local_seconds": 0,
+   "score": 1.0,
+   "detail": {
+    "order_id": "30/30",
+    "product": "30/30",
+    "issue": "30/30",
+    "amount": "30/30",
+    "wants_refund": "30/30"
+   }
+  },
+  {
+   "strategy": "A",
+   "task": "codegen",
+   "wall_s": 8.2,
+   "answer": "```python\nimport re\n\n\ndef slugify(text):\n    return re.sub(r\"[^a-z0-9]+\", \"-\", text.lower()).strip(\"-\")\n\n\n_DUR = re.compile(r\"(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?\", re.ASCII)\n\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(\"invalid duration\")\n    m = _DUR.fullmatch(s)\n    if not s or m is None:\n        raise ValueError(\"invalid duration: %r\" % (s,))\n    h, mi, sec = (int(g) if g else 0 for g in m.groups())\n    return h * 3600 + mi * 60 + sec\n\n\ndef merge_intervals(pairs):\n    merged = []\n    for start, end in sorted(pairs, key=lambda p: (p[0], p[1])):\n        if merged and start <= merged[-1][1]:\n            if end > merged[-1][1]:\n                merged[-1][1] = end\n        else:\n            merged.append([start, end])\n    return merged\n\n\ndef roman_to_int(s):\n    values = {\"I\": 1, \"V\": 5, \"X\": 10, \"L\": 50, \"C\": 100, \"D\": 500, \"M\": 1000}\n    total = 0\n    for i, ch in enumerate(s):\n        v = values[ch]\n        if i + 1 < len(s) and values[s[i + 1]] > v:\n            total -= v\n        else:\n            total += v\n    return total\n\n\ndef is_ipv4(s):\n    parts = s.split(\".\")\n    if len(parts) != 4:\n        return False\n    for p in parts:\n        if not (p.isascii() and p.isdigit()):\n            return False\n        if len(p) > 1 and p[0] == \"0\":\n            return False\n        if int(p) > 255:\n            return False\n    return True\n\n\ndef wrap(text, width):\n    lines = []\n    current = \"\"\n    for word in text.split():\n        if not current:\n            current = word\n        elif len(current) + 1 + len(word) <= width:\n            current += \" \" + word\n        else:\n            lines.append(current)\n            current = word\n    if current:\n        lines.append(current)\n    return lines\n\n\ndef flatten(x):\n    result = []\n    stack = [iter(x)]\n    while stack:\n        for item in stack[-1]:\n            if isinstance(item, list):\n                stack.append(iter(item))\n                break\n            result.append(item)\n        else:\n            stack.pop()\n    return result\n\n\ndef rle(s):\n    out = []\n    i = 0\n    while i < len(s):\n        j = i\n        while j < len(s) and s[j] == s[i]:\n            j += 1\n        out.append(str(j - i) + s[i])\n        i = j\n    return \"\".join(out)\n```",
+   "turns": 1,
+   "claude_s": 7.4,
+   "input_tokens": 2,
+   "cache_write_tokens": 2645,
+   "cache_read_tokens": 3223,
+   "output_tokens": 1196,
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "is_error": false,
+   "tool_calls": [],
+   "file_chars_into_claude": 0,
+   "delegated": 0,
+   "delegation_chars_into_claude": 0,
+   "delegation_failed": 0,
+   "reads_after_delegating": 0,
+   "local_prompt_tokens": 0,
+   "local_completion_tokens": 0,
+   "local_seconds": 0,
+   "score": 1.0,
+   "detail": "all passed"
+  },
+  {
+   "strategy": "A",
+   "task": "pentest",
+   "wall_s": 125.0,
+   "answer": "I found these by reading `gateway.py`. I didn't run it. `arbiter.py`, `engine.py` and `config.py` aren't in the directory, so where a problem depends on them I say so.\n\n## Getting in without authorisation\n\n**1. Loopback is trusted, so any web page in your browser can drive the gateway.** `authorised()`, `read_body()`, `do_POST()`\n- `authorised()` returns True for every request on the 127.0.0.1 listener. It never checks `Host` or `Origin`.\n- `read_body()` ignores `Content-Type`, so a cross-origin `fetch(\"http://127.0.0.1:11435/pause\", {method:\"POST\", mode:\"no-cors\", body:\"{}\"})` is a \"simple\" request. It needs no preflight, and the server runs it.\n- A page can therefore:\n  - call `/pause`, which unloads every model and disables the local LLM until the pause expires, or forever if `minutes` is omitted (I can't see `arbiter.pause`, so I'm assuming that);\n  - call `/resume`, which cancels a pause you set on purpose;\n  - start `/v1/chat/completions` or `/api/chat` jobs that load models and use the GPU while you play.\n- DNS rebinding makes it worse. Nothing validates `Host`, so `evil.example` can rebind to 127.0.0.1 and read the responses. That exposes `/health` (GPU state and the names of running games), `/stats`, `/api/tags` and `/api/ps`.\n- Anything else that reaches loopback is trusted too. That includes other local users and processes, WSL or Docker through localhost forwarding, and `tailscale serve`, a reverse proxy or a tunnel pointed at 127.0.0.1.\n\n**2. `my_device()` trusts the source IP of any device on your Tailscale account, and the same browser attack works from those devices.** `authorised()`, `my_device()`\n- A web page open on your laptop or phone can send the requests from item 1 to `http://100.x:11435`. The source IP is your own device, so it's allowed without a token.\n- A compromised device on your account gets full access in the same way.\n- If you run a Tailscale subnet router, LAN hosts behind it are usually source-NATed to the router's tailnet IP. Those hosts would be treated as your devices. This depends on how your tailnet is set up.\n- `_owners` caches the answer for 300 seconds. A device you remove keeps access for up to 5 minutes.\n\n## Crashing a request handler\n\nAn exception outside the `try` blocks reaches `socketserver`, which prints a traceback and drops the connection. The client gets no response. `GPU_LOCK` and `generating` are still released by `finally`.\n\n**3. Message elements aren't validated.** `read_body()` only checks that `messages` is a list. `estimate_tokens()` and `flatten()` then run before the `try` in `chat()`.\n- `{\"messages\":[1]}` raises `AttributeError` on `m.get`.\n- `{\"messages\":[{\"content\":5}]}` makes `\"\\n\".join` raise `TypeError`.\n- `{\"messages\":[{\"content\":[{\"text\":null}]}]}` makes `\"\".join` raise `TypeError`.\n\n**4. `max_tokens` is cast with `int()` outside the `try`.** `chat()`\n- `\"max_tokens\":\"abc\"` raises `ValueError`.\n- `\"max_tokens\":[1]` raises `TypeError`.\n- `\"max_tokens\":Infinity` raises `OverflowError`. Python's `json` accepts `Infinity` and `NaN`.\n\n**5. An unhashable `model` crashes the router.** `plan()`, reached through `route()` from `chat()`, `ollama()` and `embeddings()`\n- `\"model\":[\"x\"]` or `\"model\":{}` makes `requested in ALIASES` raise `TypeError`.\n\n**6. A non-dict `options` crashes `ollama()`.**\n- `{\"model\":\"<a tier model>\",\"options\":null}` or `\"options\":[]` makes `body.setdefault(\"options\", {}).setdefault(...)` raise `AttributeError`.\n\n**7. A client disconnect mid-stream crashes the handler.** `ollama()`, `chat()`\n- The `except OSError` branch writes an error line or `[DONE]` to the same dead socket. That raises `BrokenPipeError` again, uncaught.\n\n**8. `embeddings()` doesn't handle a non-JSON upstream reply.** `json.load(r)` raises an uncaught `ValueError`, and `http.client.IncompleteRead` isn't caught anywhere.\n\n**9. Slow or stalled bodies tie up threads.** `read_body()`, `ThreadingHTTPServer`\n- `rfile.read(size)` has no timeout, and the server has no thread cap.\n- Send `Content-Length: 50000000` and then send nothing. The thread blocks forever and holds up to `max_request_mb` of memory.\n- On loopback no auth is needed. On the tailnet only an allowed device can do it, because `authorised()` runs first.\n\n**10. `Transfer-Encoding: chunked` desyncs a keep-alive connection.** `read_body()`\n- With no `Content-Length`, the size is taken as 0. The chunked body stays unread on a connection that is kept open after a 200 response. The next request on that connection is parsed from those leftover bytes. This is low severity.\n\n## Holding GPU memory or monopolising the GPU\n\n**11. A client can set `num_ctx` and other options, which skips the VRAM check.** `ollama()`\n- The code uses `setdefault(\"num_ctx\", \u2026)`, so `{\"options\":{\"num_ctx\":131072}}` is kept.\n- `plan()`/`fits()` checked the configured context, but Ollama allocates the KV cache for the requested one. It may also reload a resident model at the new size.\n- Models outside the tiers are only checked by disk size. If `g` is None (no GPU readings), they aren't checked at all.\n- Other fields such as `num_gpu` pass through as well.\n\n**12. `/v1/embeddings` ignores what `route()` decided.** `embeddings()`\n- The raw client body is forwarded. The routed `model` and `keep` are dropped, so `keep_alive` isn't applied. Ollama's default keep-alive applies, and the model can stay resident even when `plan()` chose the short busy value.\n- A request for `homerig` makes `route()` call `unload_except(...)` and evict other models. The upstream call then fails because Ollama has no model called `homerig`.\n- It also bypasses `GPU_LOCK`.\n\n**13. Non-streaming requests can't be cancelled.** `chat()`, `ollama()`\n- `chat()` with `stream:false` writes nothing until the end, so it never notices a client that has gone away. Generation continues until it finishes or `deadline_s` passes, while holding `GPU_LOCK`.\n- The `/api/*` `stream:false` path uses `relay(timeout=deadline_s)` with no watchdog. There's no crawl check, no yield to a game, and `arbiter.generating` isn't set.\n- A page or client that fires repeated requests with a large `max_tokens` can hold the GPU for `deadline_s` each. Other callers then get \"queue_full\" 503s.\n- Negative values like `\"max_tokens\":-1` become `num_predict:-1`, which means unbounded until the deadline. A negative `limit` also makes `reserve` negative, which skips the `estimate + reserve > ctx` check. Oversized prompts then get silently truncated.\n\n**14. Ollama-API requests aren't serialised and the VRAM check races.** `ollama()`, `route()`\n- Concurrent `/api/*` calls each run `plan()` against the same free-VRAM snapshot. Several can pass and load different models, and together they can exceed VRAM.\n- A `homerig` request on `/api/chat` calls `unload_except(model)` and can evict the model an in-flight OpenAI request is using. That request then fails mid-stream. I'm inferring this from the function's name, because I can't see `engine.py`.\n\n**15. `arbiter.generating` is a plain Event shared by all requests.** `ollama()`, `do_POST()`\n- The first request to finish calls `.clear()` while others are still generating.\n- The arbiter may then misread the gateway's own GPU load as a game, or fail to see it. I can't see `arbiter.py`, so I don't know the exact effect.\n\n## Lower severity\n\n- **`/health` and `/stats` do heavy work on every call.**\n  - `/stats` re-reads and parses all of `gateway.jsonl` each time.\n  - That log is never rotated.\n  - `/health` calls `gpu.probe()`, which probably spawns a process.\n  - Both are unauthenticated on loopback, so a rebinding page can hammer them.\n- **`token()` is not protected on Windows.**\n  - `chmod 0o600` only runs on posix. The file's access depends on the ACL of the `LOGS` directory.\n  - The file is created before it is restricted, which leaves a brief race window on posix.\n- **Error text leaks internals.** Messages like `ollama unreachable: {e}` expose the Ollama URL and exception text to any caller.\n\n## Fixes that would cover most of this\n\n- Require the token on loopback as well. If you don't want that, reject any request whose `Host` isn't `127.0.0.1:port` or `localhost:port`, reject any request with an `Origin` header, and require `Content-Type: application/json`.\n- Validate types at the top of `read_body()` or `chat()`: each message is a dict, `content` is a string or a list of dicts, `max_tokens` is a positive int, and `model` is a string.\n- Set a socket timeout on the handler.\n- Strip or clamp client `options` such as `num_ctx` and `num_gpu`.\n- Make the `embeddings()` request use the routed model and `keep_alive`.\n- Replace the `generating` Event with a counter.",
+   "turns": 3,
+   "claude_s": 124.2,
+   "input_tokens": 6,
+   "cache_write_tokens": 14840,
+   "cache_read_tokens": 14509,
+   "output_tokens": 15314,
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "is_error": false,
+   "tool_calls": [
+    {
+     "name": "Glob",
+     "result_chars": 10,
+     "error": false,
+     "input": {
+      "pattern": "**/*"
+     }
+    },
+    {
+     "name": "Read",
+     "result_chars": 31744,
+     "error": false,
+     "input": {
+      "file_path": "C:\\Users\\deanr\\AppData\\Local\\Temp\\homerig-compare-pentest-yooqu2_6\\gateway.py"
+     }
+    }
+   ],
+   "file_chars_into_claude": 31754,
+   "delegated": 0,
+   "delegation_chars_into_claude": 0,
+   "delegation_failed": 0,
+   "reads_after_delegating": 0,
+   "local_prompt_tokens": 0,
+   "local_completion_tokens": 0,
+   "local_seconds": 0,
+   "score": 1.0,
+   "detail": {
+    "browser": true,
+    "types": true,
+    "num_ctx": true,
+    "pause": true
+   }
+  }
+ ]
+}

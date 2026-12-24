@@ -158,7 +158,8 @@ def run_local_task(args, root):
     # Thinking first roughly doubles accuracy on tasks that need reasoning (duplicates, bugs, extraction) at a few
     # times the time (bench/REPORT.md). If the thinking runs out of room before any answer, try once without.
     for effort in ("medium", "none"):
-        status, body = request("/v1/chat/completions", {"model": "homerig", "max_tokens": max_tokens,
+        # Low temperature: these are accuracy jobs. Extraction scored 0.98 at 0.2 against 0.87 at Qwen3's default.
+        status, body = request("/v1/chat/completions", {"model": "homerig", "max_tokens": max_tokens, "temperature": 0.2,
                                                         "reasoning_effort": effort, "messages": messages},
                                timeout=CONFIG["watchdog"]["first_token_s"] + 600)
         if status == 0:

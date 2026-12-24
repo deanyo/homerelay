@@ -1,0 +1,83 @@
+[
+ {
+  "task": "triage",
+  "status": "partial",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "seconds": 83.0,
+  "prompt_tokens": 21506,
+  "completion_tokens": 1580,
+  "notes": [
+   "truncated reports.md: the local model saw lines 1-1092 of 1175. For the rest, call again with a task covering lines 1093 onwards, or split the file."
+  ],
+  "answer": "BUG-101 | off_by_one  \nBUG-102 | encoding  \nBUG-103 | off_by_one  \nBUG-104 | timezone  \nBUG-105 | off_by_one  \nBUG-106 | stale_cache  \nBUG-107 | encoding  \nBUG-108 | race  \nBUG-109 | timezone  \nBUG-110 | timezone  \nBUG-111 | null_field  \nBUG-112 | race  \nBUG-113 | null_field  \nBUG-114 | null_field  \nBUG-115 | timezone  \nBUG-116 | race  \nBUG-117 | stale_cache  \nBUG-118 | null_field  \nBUG-119 | stale_cache  \nBUG-120 | stale_cache  \nBUG-121 | race  \nBUG-122 | race  \nBUG-123 | stale_cache  \nBUG-124 | off_by_one  \nBUG-125 | race  \nBUG-126 | stale_cache  \nBUG-127 | timezone  \nBUG-128 | encoding  \nBUG-129 | null_field  \nBUG-130 | race  \nBUG-131 | null_field  \nBUG-132 | timezone  \nBUG-133 | off_by_one  \nBUG-134 | off_by_one  \nBUG-135 | encoding  \nBUG-136 | timezone  \nBUG-137 | null_field  \nBUG-138 | null_field  \nBUG-139 | race",
+  "score": 0.86,
+  "detail": {
+   "labelled": 39,
+   "correct": 36,
+   "of": 42
+  }
+ },
+ {
+  "task": "dupes",
+  "status": "partial",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "seconds": 51.6,
+  "prompt_tokens": 21503,
+  "completion_tokens": 2661,
+  "notes": [
+   "truncated reports.md: the local model saw lines 1-1092 of 1175. For the rest, call again with a task covering lines 1093 onwards, or split the file."
+  ],
+  "answer": "BUG-103 | BUG-133  \nBUG-107 | BUG-128  \nBUG-109 | BUG-127  \nBUG-109 | BUG-110  \nBUG-113 | BUG-114  \nBUG-125 | BUG-130",
+  "score": 0.5,
+  "detail": {
+   "precision": 0.5,
+   "recall": 0.5
+  }
+ },
+ {
+  "task": "log",
+  "status": "ok",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "seconds": 18.4,
+  "prompt_tokens": 15556,
+  "completion_tokens": 724,
+  "notes": [],
+  "answer": "card processor timeout | 2 | 68  \nconnection refused | 5 | 44  \nstorage full | 1 | 318",
+  "score": 0.78,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": false,
+    "first_line": true
+   },
+   "payments": {
+    "found": true,
+    "count": false,
+    "first_line": true
+   },
+   "disk": {
+    "found": true,
+    "count": true,
+    "first_line": true
+   }
+  }
+ },
+ {
+  "task": "extract",
+  "status": "ok",
+  "model": "huihui_ai/qwen3-abliterated:14b",
+  "seconds": 19.2,
+  "prompt_tokens": 4080,
+  "completion_tokens": 1173,
+  "notes": [],
+  "answer": "\u5ff5\u5ff5\u4e0d\u5fd8\uff0c\u5fc5\u6709\u56de\u54cd\u3002</think>\n\n{\"email\":1,\"order_id\":\"41190\",\"product\":\"Nimbus desk lamp\",\"issue\":\"wrong_item\",\"amount\":367.64,\"wants_refund\":true}\n{\"email\":2,\"order_id\":\"82041\",\"product\":\"Summit tent\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":3,\"order_id\":\"60804\",\"product\":\"Pixel backpack\",\"issue\":\"billing\",\"amount\":295.33,\"wants_refund\":true}\n{\"email\":4,\"order_id\":\"49456\",\"product\":\"Pixel backpack\",\"issue\":\"billing\",\"amount\":236.00,\"wants_refund\":true}\n{\"email\":5,\"order_id\":\"95919\",\"product\":\"Orbit smartwatch\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":true}\n{\"email\":6,\"order_id\":\"64420\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":7,\"order_id\":\"63469\",\"product\":\"Cedar bookshelf\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":true}\n{\"email\":8,\"order_id\":\"76457\",\"product\":\"Cedar bookshelf\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":9,\"order_id\":\"92226\",\"product\":\"Kettle One\",\"issue\":\"billing\",\"amount\":150.87,\"wants_refund\":true}\n{\"email\":10,\"order_id\":\"49142\",\"product\":\"Kettle One\",\"issue\":\"late\",\"amount\":155.12,\"wants_refund\":true}\n{\"email\":11,\"order_id\":\"34562\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":54.21,\"wants_refund\":true}\n{\"email\":12,\"order_id\":\"39494\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":13,\"order_id\":\"93123\",\"product\":\"Pixel backpack\",\"issue\":\"wrong_item\",\"amount\":null,\"wants_refund\":true}\n{\"email\":14,\"order_id\":\"39109\",\"product\":\"Aero 2 headphones\",\"issue\":\"billing\",\"amount\":337.13,\"wants_refund\":true}\n{\"email\":15,\"order_id\":\"66346\",\"product\":\"Aero 2 headphones\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":16,\"order_id\":\"18043\",\"product\":\"Kettle One\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":17,\"order_id\":\"52351\",\"product\":\"Aero 2 headphones\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":18,\"order_id\":\"57295\",\"product\":\"Cedar bookshelf\",\"issue\":\"late\",\"amount\":395.39,\"wants_refund\":true}\n{\"email\":19,\"order_id\":\"95232\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":254.83,\"wants_refund\":true}\n{\"email\":20,\"order_id\":\"87319\",\"product\":\"TrailPro running shoes\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":21,\"order_id\":\"96807\",\"product\":\"Pixel backpack\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":22,\"order_id\":\"96403\",\"product\":\"Pixel backpack\",\"issue\":\"late\",\"amount\":330.49,\"wants_refund\":true}\n{\"email\":23,\"order_id\":\"83877\",\"product\":\"Orbit smartwatch\",\"issue\":\"damaged\",\"amount\":null,\"wants_refund\":true}\n{\"email\":24,\"order_id\":\"61606\",\"product\":\"Cedar bookshelf\",\"issue\":\"wrong_item\",\"amount\":245.79,\"wants_refund\":true}\n{\"email\":25,\"order_id\":\"98323\",\"product\":\"Summit tent\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":26,\"order_id\":\"80521\",\"product\":\"Cedar bookshelf\",\"issue\":\"billing\",\"amount\":244.16,\"wants_refund\":true}\n{\"email\":27,\"order_id\":\"72860\",\"product\":\"Orbit smartwatch\",\"issue\":\"billing\",\"amount\":null,\"wants_refund\":true}\n{\"email\":28,\"order_id\":\"43314\",\"product\":\"Orbit smartwatch\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}\n{\"email\":29,\"order_id\":\"21262\",\"product\":\"TrailPro running shoes\",\"issue\":\"damaged\",\"amount\":116.71,\"wants_refund\":true}\n{\"email\":30,\"order_id\":\"74223\",\"product\":\"Pixel backpack\",\"issue\":\"late\",\"amount\":null,\"wants_refund\":true}",
+  "score": 0.89,
+  "detail": {
+   "order_id": "30/30",
+   "product": "30/30",
+   "issue": "30/30",
+   "amount": "29/30",
+   "wants_refund": "14/30"
+  }
+ }
+]

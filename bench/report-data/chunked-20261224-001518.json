@@ -1,0 +1,26 @@
+[
+ {
+  "model": "qwen3:14b",
+  "think": false,
+  "lines": 60,
+  "chunks": 9,
+  "score": 0.42,
+  "precision": 0.03,
+  "extra": 193,
+  "seconds": 117.4,
+  "cut_off": 4,
+  "answer_tokens": 7682
+ },
+ {
+  "model": "qwen3:14b",
+  "think": true,
+  "lines": 60,
+  "chunks": 9,
+  "score": 0.58,
+  "precision": 0.54,
+  "extra": 6,
+  "seconds": 409.1,
+  "cut_off": 0,
+  "answer_tokens": 26927
+ }
+]

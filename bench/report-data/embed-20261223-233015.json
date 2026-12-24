@@ -1,0 +1,34 @@
+[
+ {
+  "model": "nomic-embed-text",
+  "strip_console": false,
+  "f1": 0.14,
+  "precision": 0.12,
+  "recall": 0.17,
+  "seconds": 20.2
+ },
+ {
+  "model": "nomic-embed-text",
+  "strip_console": true,
+  "f1": 0.46,
+  "precision": 0.43,
+  "recall": 0.5,
+  "seconds": 0.9
+ },
+ {
+  "model": "qwen3-embedding:0.6b",
+  "strip_console": false,
+  "f1": 0.77,
+  "precision": 0.71,
+  "recall": 0.83,
+  "seconds": 11.8
+ },
+ {
+  "model": "qwen3-embedding:0.6b",
+  "strip_console": true,
+  "f1": 0.71,
+  "precision": 0.62,
+  "recall": 0.83,
+  "seconds": 1.5
+ }
+]

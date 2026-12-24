@@ -1,0 +1,22 @@
+[
+ {
+  "task": "items",
+  "model": "gpt-oss:20b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0,
+   "recall": 0.0
+  },
+  "seconds": 85.4,
+  "prompt_tokens": 18843,
+  "estimate": 21248,
+  "fitted": true,
+  "answer_tokens": 11000,
+  "thinking_chars": 40859,
+  "gen_tok_s": 133.2,
+  "done_reason": "length",
+  "on_gpu": 1.0
+ }
+]
