@@ -1,0 +1,275 @@
+[
+ {
+  "task": "log",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "db": {
+    "found": true,
+    "count": false,
+    "first_line": false
+   },
+   "payments": {
+    "found": true,
+    "count": false,
+    "first_line": true
+   },
+   "disk": {
+    "found": false,
+    "count": false,
+    "first_line": false
+   }
+  },
+  "seconds": 47.9,
+  "prompt_tokens": 15066,
+  "estimate": 15609,
+  "fitted": true,
+  "answer_tokens": 25,
+  "thinking_chars": 0,
+  "gen_tok_s": 66.5,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "db.pool connection refused | 4 | 52\npayments card processor timeout | 2 | 68",
+  "temperature": 0.2
+ },
+ {
+  "task": "bugs",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.33,
+  "detail": {
+   "found": [
+    "apply_discount"
+   ],
+   "false_alarms": []
+  },
+  "seconds": 5.0,
+  "prompt_tokens": 526,
+  "estimate": 493,
+  "fitted": true,
+  "answer_tokens": 34,
+  "thinking_chars": 0,
+  "gen_tok_s": 79.7,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "shop/cart.py | apply_discount | The percent parameter should be a float between 0 and 1, not 0-100.",
+  "temperature": 0.2
+ },
+ {
+  "task": "arch",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 1.0,
+  "detail": {
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "seconds": 1.0,
+  "prompt_tokens": 1123,
+  "estimate": 885,
+  "fitted": true,
+  "answer_tokens": 48,
+  "thinking_chars": 0,
+  "gen_tok_s": 77.6,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "main: api, config, db\napi: auth, db, models, utils\nauth: config, db\ndb: config\nmodels: none\nutils: none\nworker: db, models, utils\nconfig: none",
+  "temperature": 0.2
+ },
+ {
+  "task": "tests",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.5,
+  "detail": {
+   "test_refund_rounding": {
+    "named": false,
+    "location": true
+   },
+   "test_login_lockout": {
+    "named": false,
+    "location": true
+   }
+  },
+  "seconds": 2.1,
+  "prompt_tokens": 4313,
+  "estimate": 4652,
+  "fitted": true,
+  "answer_tokens": 75,
+  "thinking_chars": 0,
+  "gen_tok_s": 74.1,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "*   **test\\_refund\\_rounding**: The refund calculation resulted in an incorrect value due to floating-point precision issues. `src/payments.py:41`\n*   **test\\_login\\_lockout**: The user's login attempt record was not found, leading to a `KeyError`. `src/auth.py:57`",
+  "temperature": 0.2
+ },
+ {
+  "task": "doc",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.6,
+  "detail": {
+   "correct": [
+    false,
+    true,
+    false,
+    true,
+    true
+   ]
+  },
+  "seconds": 1.6,
+  "prompt_tokens": 3934,
+  "estimate": 5264,
+  "fitted": true,
+  "answer_tokens": 36,
+  "thinking_chars": 0,
+  "gen_tok_s": 75.2,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "1. 27\n2. Kestrel\n3. 45\n4. orders-v3\n5. 14 March 2027",
+  "temperature": 0.2
+ },
+ {
+  "task": "triage",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.38,
+  "detail": {
+   "labelled": 42,
+   "correct": 16,
+   "of": 42
+  },
+  "seconds": 43.0,
+  "prompt_tokens": 22859,
+  "estimate": 23145,
+  "fitted": true,
+  "answer_tokens": 360,
+  "thinking_chars": 0,
+  "gen_tok_s": 9.4,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-101 | stale_cache\nBUG-102 | encoding\nBUG-103 | stale_cache\nBUG-104 | timezone\nBUG-105 | stale_cache\nBUG-106 | race\nBUG-107 | encoding\nBUG-108 | stale_cache\nBUG-109 | timezone\nBUG-110 | timezone\nBUG-111 | race\nBUG-112 | stale_cache\nBUG-113 | race\nBUG-114 | race\nBUG-115 | stale_cache\nBUG-116 | race\nBUG-117 | stale_cache\nBUG-118 | encoding\nBUG-119 | encoding\nBUG-120 | stale_cache\nBUG-121 | race\nBUG-122 | encoding\nBUG-123 | stale_cache\nBUG-124 | encoding\nBUG-125 | race\nBUG-126 | encoding\nBUG-127 | timezone\nBUG-128 | encoding\nBUG-129 | stale_cache\nBUG-130 | race\nBUG-131 | stale_cache\nBUG-132 | timezone\nBUG-133 | timezone\nBUG-134 | race\nBUG-135 | timezone\nBUG-136 | race\nBUG-137 | encoding\nBUG-138 | race\nBUG-139 | race\nBUG-140 | encoding\nBUG-141 | race\nBUG-142 | stale_cache",
+  "temperature": 0.2
+ },
+ {
+  "task": "dupes",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.18,
+  "detail": {
+   "precision": 0.2,
+   "recall": 0.17
+  },
+  "seconds": 1.3,
+  "prompt_tokens": 22853,
+  "estimate": 23140,
+  "fitted": true,
+  "answer_tokens": 61,
+  "thinking_chars": 0,
+  "gen_tok_s": 65.8,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "BUG-113 | BUG-114\nBUG-126 | BUG-134\nBUG-127 | BUG-135\nBUG-128 | BUG-136\nBUG-129 | BUG-137",
+  "temperature": 0.2
+ },
+ {
+  "task": "items",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "precision": 0,
+   "recall": 0.0
+  },
+  "seconds": 12.7,
+  "prompt_tokens": 19967,
+  "estimate": 21267,
+  "fitted": true,
+  "answer_tokens": 512,
+  "thinking_chars": 0,
+  "gen_tok_s": 66.2,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "temperature": 0.2
+ },
+ {
+  "task": "pentest",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.0,
+  "detail": {
+   "browser": false,
+   "types": false,
+   "num_ctx": false,
+   "pause": false
+  },
+  "seconds": 12.2,
+  "prompt_tokens": 11100,
+  "estimate": 12060,
+  "fitted": true,
+  "answer_tokens": 640,
+  "thinking_chars": 0,
+  "gen_tok_s": 70.0,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "Here's a breakdown of potential security and robustness problems in the `gateway.py` code, categorized by function, trigger, and explanation:\n\n**1. Authorization Bypass (my_device function)**\n\n*   **Function:** `my_device`\n*   **Request:** A request originating from a Tailscale IP address (specifically, 100.x.x.x).\n*   **Why:** The `my_device` function attempts to determine if a request originates from a trusted device on the tailnet. However, the logic relies on `tailscale whois`, which can be spoofed or fail, potentially allowing unauthorized access. The check `peer.get(\"Tags\") == None` is also easily bypassed by simply omitting the tag.\n\n**2. Denial of Service (send_json function)**\n\n*   **Function:** `send_json`\n*   **Request:** A large request body (exceeding `GW[\"max_request_mb\"]`).\n*   **Why:** The code checks for request body size, but a sufficiently large request could still exhaust server resources during parsing and processing, leading to a denial of service.\n\n**3. Request Exhaustion (ollama function)**\n\n*   **Function:** `ollama`\n*   **Request:** A large number of concurrent requests.\n*   **Why:** The code acquires a `GPU_LOCK` to serialize requests, but if the lock is frequently contended, it can lead to significant queuing delays and potentially exhaust resources.\n\n**4. Resource Exhaustion (monitor function)**\n\n*   **Function:** `monitor`\n*   **Request:** A continuous stream of requests or a prolonged period of inactivity.\n*   **Why:** The `monitor` function runs indefinitely, potentially consuming resources if it encounters errors or gets stuck in a loop.\n\n**5. Crash via External Dependency (my_device function)**\n\n*   **Function:** `my_device`\n*   **Request:** Any request from a Tailscale IP.\n*   **Why:** The `my_device` function relies on the `tailscale` command-line tool. If `tailscale` is unavailable or returns unexpected output, the function can crash or behave unpredictably.\n\n**6. GPU Memory Holding (ollama function)**\n\n*   **Function:** `ollama`\n*   **Request:** A request that triggers a `GpuStall` exception.\n*   **Why:** The `ollama` function attempts to unload models on `GpuStall`, but if this unloading fails (e.g., due to a bug or resource contention), the GPU memory can be held indefinitely.\n\n**7. Information Leakage (summary function)**\n\n*   **Function:** `summary`\n*   **Request:** A request for the `/stats` endpoint.\n*   **Why:** The `summary` function reads and processes the `gateway.jsonl` log file. While it claims to avoid leaking content, it could potentially expose information about request patterns, model usage, or error rates.",
+  "temperature": 0.2
+ },
+ {
+  "task": "extract",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.73,
+  "detail": {
+   "order_id": "23/30",
+   "product": "24/30",
+   "issue": "24/30",
+   "amount": "25/30",
+   "wants_refund": "14/30"
+  },
+  "seconds": 21.1,
+  "prompt_tokens": 4013,
+  "estimate": 3724,
+  "fitted": true,
+  "answer_tokens": 1445,
+  "thinking_chars": 0,
+  "gen_tok_s": 73.3,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "```json\n{\"email\": 1, \"order_id\": \"41190\", \"product\": \"Nimbus desk lamp\", \"issue\": \"damaged\", \"amount\": 367.64, \"wants_refund\": true}\n{\"email\": 2, \"order_id\": \"82041\", \"product\": \"Summit tent\", \"issue\": \"billing\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 3, \"order_id\": \"60804\", \"product\": \"Pixel backpack\", \"issue\": \"billing\", \"amount\": 295.33, \"wants_refund\": true}\n{\"email\": 4, \"order_id\": \"49456\", \"product\": \"Pixel backpack\", \"issue\": \"billing\", \"amount\": 236.00, \"wants_refund\": true}\n{\"email\": 5, \"order_id\": \"95919\", \"product\": \"Orbit smartwatch\", \"issue\": \"wrong_item\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 6, \"order_id\": \"64420\", \"product\": \"TrailPro running shoes\", \"issue\": \"damaged\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 7, \"order_id\": \"63469\", \"product\": \"Cedar bookshelf\", \"issue\": \"wrong_item\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 8, \"order_id\": \"76457\", \"product\": \"Cedar bookshelf\", \"issue\": \"billing\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 9, \"order_id\": \"92226\", \"product\": \"Kettle One\", \"issue\": \"billing\", \"amount\": 150.87, \"wants_refund\": true}\n{\"email\": 10, \"order_id\": \"49142\", \"product\": \"Kettle One\", \"issue\": \"late\", \"amount\": 155.12, \"wants_refund\": true}\n{\"email\": 11, \"order_id\": \"34562\", \"product\": \"Pixel backpack\", \"issue\": \"damaged\", \"amount\": 54.21, \"wants_refund\": true}\n{\"email\": 12, \"order_id\": \"39494\", \"product\": \"TrailPro running shoes\", \"issue\": \"damaged\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 13, \"order_id\": \"93123\", \"product\": \"Pixel backpack\", \"issue\": \"wrong_item\", \"amount\": 176.61, \"wants_refund\": true}\n{\"email\": 14, \"order_id\": \"39109\", \"product\": \"Aero 2 headphones\", \"issue\": \"billing\", \"amount\": 337.13, \"wants_refund\": true}\n{\"email\": 15, \"order_id\": \"66346\", \"product\": \"Aero 2 headphones\", \"issue\": \"damaged\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 16, \"order_id\": \"18043\", \"product\": \"Kettle One\", \"issue\": \"late\", \"amount\": 155.12, \"wants_refund\": true}\n{\"email\": 17, \"order_id\": \"96807\", \"product\": \"Pixel backpack\", \"issue\": \"damaged\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 18, \"order_id\": \"57295\", \"product\": \"Cedar bookshelf\", \"issue\": \"late\", \"amount\": 395.39, \"wants_refund\": true}\n{\"email\": 19, \"order_id\": \"95232\", \"product\": \"Pixel backpack\", \"issue\": \"damaged\", \"amount\": 254.83, \"wants_refund\": true}\n{\"email\": 20, \"order_id\": \"87319\", \"product\": \"TrailPro running shoes\", \"issue\": \"billing\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 21, \"order_id\": \"96807\", \"product\": \"Pixel backpack\", \"issue\": \"damaged\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 22, \"order_id\": \"96403\", \"product\": \"Pixel backpack\", \"issue\": \"late\", \"amount\": 330.49, \"wants_refund\": true}\n{\"email\": 23, \"order_id\": \"83877\", \"product\": \"Orbit smartwatch\", \"issue\": \"damaged\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 24, \"order_id\": \"61606\", \"product\": \"Cedar bookshelf\", \"issue\": \"wrong_item\", \"amount\": 245.79, \"wants_refund\": true}\n{\"email\": 25, \"order_id\": \"80521\", \"product\": \"Cedar bookshelf\", \"issue\": \"billing\", \"amount\": 244.16, \"wants_refund\": true}\n{\"email\": 26, \"order_id\": \"72860\", \"product\": \"Orbit smartwatch\", \"issue\": \"billing\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 27, \"order_id\": \"43314\", \"product\": \"Orbit smartwatch\", \"issue\": \"late\", \"amount\": null, \"wants_refund\": true}\n{\"email\": 28, \"order_id\": \"21262\", \"product\": \"TrailPro running shoes\", \"issue\": \"damaged\", \"amount\": 116.71, \"wants_refund\": true}\n{\"email\": 29, \"order_id\": \"74223\", \"product\": \"Pixel backpack\", \"issue\": \"late\", \"amount\": null, \"wants_refund\": true}\n```",
+  "temperature": 0.2
+ },
+ {
+  "task": "codegen",
+  "model": "gemma3:12b",
+  "think": null,
+  "ctx": 32768,
+  "score": 0.75,
+  "detail": {
+   "slugify": false,
+   "wrap": false
+  },
+  "seconds": 14.8,
+  "prompt_tokens": 360,
+  "estimate": 368,
+  "fitted": true,
+  "answer_tokens": 1088,
+  "thinking_chars": 0,
+  "gen_tok_s": 76.6,
+  "done_reason": "stop",
+  "on_gpu": 1.0,
+  "answer": "```python\nimport re\n\ndef slugify(text):\n    \"\"\"Lowercase, words joined by single hyphens, only a-z and 0-9 kept, no leading or trailing hyphens.\"\"\"\n    text = text.lower()\n    text = re.sub(r\"[^\\w\\s-]\", \"\", text)\n    text = re.sub(r\"\\s+\", \"-\", text)\n    text = re.sub(r\"^-|-$\", \"\", text)\n    return text\n\ndef parse_duration(s):\n    \"\"\"Seconds in a string like '1h30m', '45s', '2h5s', '1h2m3s'.\"\"\"\n    if not s:\n        raise ValueError(\"Empty duration string\")\n    total_seconds = 0\n    matches = re.findall(r\"(\\d+)h|(\\d+)m|(\\d+)s\", s)\n    for match in matches:\n        hours, minutes, seconds = match\n        if hours:\n            total_seconds += int(hours) * 3600\n        if minutes:\n            total_seconds += int(minutes) * 60\n        if seconds:\n            total_seconds += int(seconds)\n    if not matches:\n        raise ValueError(\"Invalid duration format\")\n    return total_seconds\n\ndef merge_intervals(pairs):\n    \"\"\"Merge overlapping or touching [start, end] pairs; return them sorted as lists.\"\"\"\n    pairs = sorted(pairs)\n    merged = []\n    for interval in pairs:\n        if not merged or interval[0] > merged[-1][1]:\n            merged.append(interval)\n        else:\n            merged[-1][1] = max(merged[-1][1], interval[1])\n    return merged\n\ndef roman_to_int(s):\n    \"\"\"Value of a valid Roman numeral such as 'XIV' or 'MCMXCIV'.\"\"\"\n    roman_map = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}\n    result = 0\n    prev_value = 0\n    for i in range(len(s) - 1, -1, -1):\n        curr_value = roman_map[s[i]]\n        if curr_value < prev_value:\n            result -= curr_value\n        else:\n            result += curr_value\n        prev_value = curr_value\n    return result\n\ndef is_ipv4(s):\n    \"\"\"True for a dotted-quad IPv4 address with each part 0-255 and no leading zeros.\"\"\"\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part.isdigit():\n            return False\n        if len(part) > 1 and part[0] == '0':\n            return False\n        try:\n            num = int(part)\n            if num < 0 or num > 255:\n                return False\n        except ValueError:\n            return False\n    return True\n\ndef wrap(text, width):\n    \"\"\"Split text into lines of at most width characters, breaking only at spaces and dropping the spaces at breaks; a word longer than width goes on its own line unbroken.\"\"\"\n    words = text.split()\n    lines = []\n    current_line = \"\"\n    for word in words:\n        if len(current_line) + len(word) + 1 <= width:\n            if current_line:\n                current_line += \" \" + word\n            else:\n                current_line = word\n        else:\n            lines.append(current_line)\n            current_line = word\n    if current_line:\n        lines.append(current_line)\n    return lines\n\ndef flatten(x):\n    \"\"\"All non-list items of an arbitrarily nested list, in order.\"\"\"\n    result = []\n    for item in x:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result\n\ndef rle(s):\n    \"\"\"Run-length encoding where each run is the count then the character, e.g. 'aaab' -> '3a1b'.\"\"\"\n    if not s:\n        return \"\"\n    result = \"\"\n    count = 1\n    for i in range(1, len(s)):\n        if s[i] == s[i - 1]:\n            count += 1\n        else:\n            result += str(count) + s[i - 1]\n            count = 1\n    result += str(count) + s[-1]\n    return result\n```",
+  "temperature": 0.2
+ }
+]

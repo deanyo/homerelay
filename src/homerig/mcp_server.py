@@ -26,11 +26,13 @@ MAX_FILE_CHARS = 2_000_000  # whole files are read, then cut to the model's cont
 TOOLS = [
     {"name": "local_task",
      "description": ("Run a self-contained task on the user's own GPU with a smaller local model, free and without "
-                     "using your context. Good for bulky, low-judgement work: finding errors in logs, summarising "
-                     "long files, mapping what calls what, reading test output, first drafts and boilerplate. Pass "
-                     "file paths rather than pasting contents; they're read from disk and only the result comes "
-                     "back. The local model is weaker than you: verify anything you act on, and keep judgement "
-                     "calls and important edits for yourself. The first line of the result is a status: ok, "
+                     "using your context. Good for bounded, low-judgement work: finding errors in logs, labelling "
+                     "items by category, pulling fields out of text, reading test output, answering from a long "
+                     "document, small self-contained functions. Poor at code or security review and at finding a "
+                     "few needles in a very large file; do those yourself. It thinks before answering, so a call "
+                     "can take a minute or two. Pass file paths rather than pasting contents; they're read from disk "
+                     "and only the result comes back. Verify anything you act on. The first line of the result is a "
+                     "status: ok, "
                      "partial (input or answer was cut), busy (the user is gaming or the GPU is full), "
                      "unreachable or error. On anything but ok or partial, do the task yourself."),
      "inputSchema": {"type": "object", "required": ["task"], "properties": {

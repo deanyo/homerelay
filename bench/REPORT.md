@@ -74,7 +74,9 @@ gpt-oss:20b fits in 16 GB, always thinks, and generates at 142 tokens a second a
 
 Overall the two are level (0.88 and 0.89). gpt-oss is faster and better at bugs and extraction; Qwen3 is steadier at finding duplicates.
 
-qwen3:30b-a3b, which is bigger than the card and runs partly from system RAM, was stopped part-way because the machine ran low on memory, so there are no results for it. gemma3:12b was downloaded but not run.
+gemma3:12b, which has no thinking mode, was well behind on one run of each task: triage 0.38, log 0.33, the design doc 0.60, extract 0.73, codegen 0.75.
+
+qwen3:30b-a3b, which is bigger than the card and runs partly from system RAM, was stopped part-way because the machine ran low on memory, so there are no results for it.
 
 ## What the local model can't do
 
