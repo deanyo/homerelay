@@ -211,3 +211,37 @@ def test_log_too_big_for_12k_is_refused_by_the_gateway(server, monkeypatch):  # 
     status, _ = post(server + "/v1/chat/completions", {"model": "homerig", "messages": [
         {"role": "user", "content": bench.log_fixture()[0]["app.log"]}]})
     assert status == 413
+
+
+def test_embeddings_use_the_routed_model_and_our_keep_alive(server, monkeypatch):  # noqa: F811
+    # Found by Claude's review of the gateway: embeddings forwarded the raw body, so keep_alive was ignored.
+    import io
+    monkeypatch.setattr(gateway, "gpu_state", lambda: {"free": 13000, "util": 5, "ours": {}})
+    sent = {}
+
+    class Reply(io.BytesIO):
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    real = urllib.request.urlopen
+
+    def fake_urlopen(req, timeout=None):
+        url = req if isinstance(req, str) else req.full_url
+        if not url.startswith(gateway.CONFIG["ollama_url"]):
+            return real(req, timeout=timeout)  # the test's own request to the gateway
+        if url.endswith("/api/tags"):  # the model size check
+            return Reply(json.dumps({"models": [{"name": "nomic-embed-text", "size": 2**28}]}).encode())
+        sent.update(url=url, body=json.loads(req.data))
+        return Reply(json.dumps({"embeddings": [[0.1, 0.2], [0.3, 0.4]], "prompt_eval_count": 4}).encode())
+    monkeypatch.setattr(gateway.urllib.request, "urlopen", fake_urlopen)
+    status, body = post(server + "/v1/embeddings", {"model": "nomic-embed-text", "input": ["a", "b"], "keep_alive": -1})
+    data = json.loads(body)
+    assert status == 200 and sent["url"].endswith("/api/embed") and sent["body"]["keep_alive"] != -1
+    assert [d["embedding"] for d in data["data"]] == [[0.1, 0.2], [0.3, 0.4]] and data["usage"]["prompt_tokens"] == 4
+    assert post(server + "/v1/embeddings", {"model": "homerig", "input": "a"})[0] == 400
+    assert post(server + "/v1/embeddings", {"model": "nomic-embed-text", "input": [1]})[0] == 400

@@ -34,6 +34,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 sys.path.insert(0, str(HERE))
 
+import jobs  # noqa: E402
+import models  # noqa: E402
 import workloads  # noqa: E402
 
 from homerig import bench  # noqa: E402
@@ -55,6 +57,9 @@ def tasks(items_path):
     t["dupes"] = lambda: workloads.dupes_fixture() + (workloads.score_dupes,)
     if items_path:
         t["items"] = lambda: workloads.items_fixture(items_path) + (workloads.score_items,)
+    t["extract"] = lambda: jobs.extract_fixture() + (jobs.score_extract,)
+    t["codegen"] = lambda: jobs.codegen_fixture() + (jobs.score_codegen,)
+    t["pentest"] = lambda: models.pentest_fixture() + (models.score_pentest,)
     return t
 
 

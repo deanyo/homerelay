@@ -507,19 +507,33 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(200, {"paused": False})
 
     def embeddings(self, body):
-        model, keep = route(body.get("model", ""))
+        if body.get("model") in ALIASES or not body.get("model"):  # a chat model makes poor embeddings
+            return self.error(400, "name an embedding model, such as qwen3-embedding:0.6b or nomic-embed-text",
+                              "invalid_request")
+        texts = body.get("input")
+        texts = [texts] if isinstance(texts, str) else texts
+        if not isinstance(texts, list) or not all(isinstance(t, str) for t in texts):
+            return self.error(400, "input must be a string or a list of strings", "invalid_request")
+        model, keep = route(body["model"])
         if model is None:
             log({"outcome": "busy", "kind": "embeddings", "reason": keep})
             return self.error(503, keep)
-        req = urllib.request.Request(CONFIG["ollama_url"] + "/v1/embeddings", json.dumps(body).encode(),
+        # Ollama's own /api/embed, so homerig's keep_alive applies to the model that was actually checked.
+        req = urllib.request.Request(CONFIG["ollama_url"] + "/api/embed",
+                                     json.dumps({"model": model, "input": texts, "keep_alive": keep}).encode(),
                                      {"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                self.send_json(r.status, json.load(r))
+            with urllib.request.urlopen(req, timeout=GW["deadline_s"]) as r:
+                out = json.load(r)
         except urllib.error.HTTPError as e:
-            self.error(e.code, e.read().decode(errors="replace")[:500], "upstream")
-        except OSError as e:
-            self.error(503, f"ollama unreachable: {e}", "upstream")
+            return self.error(e.code, e.read().decode(errors="replace")[:500], "upstream")
+        except (OSError, ValueError) as e:
+            return self.error(503, f"ollama unreachable: {e}", "upstream")
+        log({"outcome": "ok", "kind": "embeddings", "model": model, "inputs": len(texts)})
+        n = out.get("prompt_eval_count", 0)
+        self.send_json(200, {"object": "list", "model": model, "usage": {"prompt_tokens": n, "total_tokens": n},
+                             "data": [{"object": "embedding", "index": i, "embedding": v}
+                                      for i, v in enumerate(out.get("embeddings", []))]})
 
     def chat(self, body, start):
         model, keep = route(body.get("model", VIRTUAL))
