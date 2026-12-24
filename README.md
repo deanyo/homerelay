@@ -58,7 +58,11 @@ Sharing Ollama directly, with `OLLAMA_HOST=0.0.0.0`, lets anyone who can reach t
 
 ### Claude Code gets a tool for it
 
-`homerig connect` gives Claude Code a tool for sending work to the GPU, such as reading through a long log. Whether that saves you anything is another matter. In our tests Claude rarely chose to use it, and when told to, it usually read the files again itself afterwards, so it saved no tokens. [bench/README.md](bench/README.md) has the numbers.
+`homerig connect` gives Claude Code a tool for sending work to the GPU, such as reading through a long log. Whether that saves you anything is another matter. In our tests Claude rarely chose to use it, and when told to, it usually read the files again itself afterwards, so it saved no tokens.
+
+### What the local model is good for
+
+In our tests Qwen3 14B on a 16 GB card came close to Claude at reading logs, labelling bug reports, pulling fields out of emails, explaining test failures and writing small functions. That's with thinking on, a low temperature, a 32k context and the standard model rather than an abliterated one, which is how homerig now runs it for work. It did badly at security review and at scanning a long list for a few needles. [bench/REPORT.md](bench/REPORT.md) has the numbers, including the ones that don't flatter it.
 
 ### A chat on the PC itself
 
@@ -74,7 +78,7 @@ Cloud work goes through the `claude` and `codex` command-line tools you're alrea
 
 ### Uncensored mode
 
-`/uncensored` keeps everything on your machine, with no reviews or cloud workers. `homerig setup --preset uncensored` installs [abliterated](https://huggingface.co/blog/mlabonne/abliteration) models, which have had their refusal behaviour removed.
+`/uncensored` keeps everything on your machine, with no reviews or cloud workers. `homerig setup --preset uncensored` installs [abliterated](https://huggingface.co/blog/mlabonne/abliteration) models, which have had their refusal behaviour removed. They score lower on work tasks, so if your apps or Claude Code use the GPU too, set `gateway.models` to keep standard models for them ([docs/gateway.md](docs/gateway.md)).
 
 That only applies to homerig's own chat. When Claude Code uses your GPU, Claude reads your prompt and decides what to send, so that route is never fully private, whatever models you have installed.
 

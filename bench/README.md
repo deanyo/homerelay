@@ -1,6 +1,8 @@
 # Benchmarks
 
-There are two parts.
+[REPORT.md](REPORT.md) is the write-up: whether delegating saves Claude tokens (it doesn't), and what a local model on a 16 GB card is and isn't good for, across models, thinking, temperature and context size.
+
+There are two main parts.
 
 `homerig benchmark` runs five tasks with planted answers on your GPU, through the same code path Claude Code uses, and saves a JSON report. It needs no Claude account. This is the one to run if you're reporting how a GPU performs.
 
@@ -38,6 +40,8 @@ python bench/compare.py --tasks log --repeat 3
 Not automated. Use [PresentMon](https://github.com/GameTechDev/PresentMon) or [CapFrameX](https://www.capframex.com/) and record the same 60 seconds of gameplay (a fixed spot, standing still) three ways: homerig stopped, homerig idle with a model loaded, and `homerig benchmark --repeat 3` running. Report average FPS and 1% lows for each. With `gaming_first` the third case should match the first, because homerig refuses the work.
 
 ## Results so far
+
+These are the first runs, before the changes REPORT.md led to (thinking on, temperature 0.2, a 32k context, standard models for work).
 
 RTX 4080 Super 16 GB, Ryzen 7 9800X3D, Windows 11, 23 December 2026. World of Warcraft was running, `gpu.policy` balanced, so homerig used `huihui_ai/qwen3-abliterated:8b`. Three repeats, medians:
 
