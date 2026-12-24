@@ -118,6 +118,10 @@ def checks():
         elif up:
             have = installed(model)
             yield ("ok" if have else "fail"), tier, model + ("" if have else f" missing: ollama pull {model}")
+    for tier, model in ((cfg.get("gateway") or {}).get("models") or {}).items():
+        if up and model:  # a missing one would quietly fall back to the light model
+            have = installed(model)
+            yield ("ok" if have else "fail"), f"gateway {tier}", model + ("" if have else f" missing: ollama pull {model}")
 
     g = gpu.probe()
     if g is None:

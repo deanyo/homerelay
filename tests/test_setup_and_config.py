@@ -55,3 +55,17 @@ def test_16gb_cards_get_a_32k_window_for_the_14b():
     big = setup_wizard.choose("standard", 16, 32)["orchestrator"]
     assert big["num_ctx"] == 32768 and big["vram_mib"] >= 13000
     assert "num_ctx" not in setup_wizard.choose("standard", 12, 32)["orchestrator"]  # 8B keeps the default
+
+
+def test_doctor_checks_the_gateway_models(monkeypatch):
+    cfg = config.load()
+    cfg["gateway"] = {**cfg["gateway"], "models": {"orchestrator": "qwen3:14b-work"}}
+    monkeypatch.setattr(setup_wizard.config, "load", lambda: cfg)
+    monkeypatch.setattr(setup_wizard, "ollama_up", lambda: True)
+    monkeypatch.setattr(setup_wizard, "installed", lambda m: m != "qwen3:14b-work")
+    rows = []
+    for row in setup_wizard.checks():
+        if row[1] == "gpu":  # stop before the checks that run real CLIs
+            break
+        rows.append(row)
+    assert ("fail", "gateway orchestrator", "qwen3:14b-work missing: ollama pull qwen3:14b-work") in rows
