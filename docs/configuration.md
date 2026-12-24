@@ -28,7 +28,9 @@ Your file only needs the values you want to change. Nested settings merge, so th
 | `orchestrator_light` | Used instead of the main model when the GPU doesn't have room, usually because a game is running. |
 | `thinker` | Optional bigger local model for hard reasoning. Set `model` to `null` to turn it off. |
 
-Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `num_ctx` (context length), `think` (Ollama's thinking mode) and `vram_mib` (how much free GPU memory the tier needs before homerig uses it).
+Each tier has `model` (any name Ollama accepts, including `hf.co/...` GGUFs), `num_ctx` (context length), `think` (Ollama's thinking mode) and `vram_mib` (how much free GPU memory the tier needs before homerig uses it). On a 16 GB card `homerig setup` gives the 14B a 32k context, which needs about 13.4 GB.
+
+`think` only applies to the chat, where it's off so replies come quickly. Work sent with `local_task` always thinks first, at temperature 0.2, because that scored much higher in [bench/REPORT.md](../bench/REPORT.md). Other apps can ask the gateway for thinking with OpenAI's `reasoning_effort`. To give the gateway different models from the chat, such as standard ones when the chat uses abliterated models, set `gateway.models` ([gateway.md](gateway.md)).
 
 ## Cloud workers and reviewers
 

@@ -30,6 +30,7 @@ Leave Ollama itself listening on localhost only, since it has no authentication.
 - While a game is running, the default policy (`gaming_first`) answers 503 with the reason, such as "a game is running (Cyberpunk2077.exe)". A request already in progress stops within two seconds, ends with an error, and the models are unloaded. `balanced` uses the smaller model instead, and `performance` ignores games as long as the model fits.
 - `homerig pause` makes every request get a 503 until `homerig resume`.
 - homerig sets how long a model stays loaded, whatever the app asks for. The context window is the one in homerig's config. An app may ask for a smaller one but not a bigger one, because a big window can push the model out of GPU memory.
+- Thinking is off unless an OpenAI-style request sets `reasoning_effort` (or an Ollama-style one sets `think`). When it's on, the gateway adds room for the thinking to the token limit and the context check, so it can't crowd out the answer. `local_task` always asks for it.
 - OpenAI-style requests run one at a time. A second one waits up to `gateway.queue_wait_s` seconds, then gets a 503. Ollama-style requests queue inside Ollama as usual.
 - If generation never starts, slows to a crawl or runs past `gateway.deadline_s`, the request ends with an error instead of hanging.
 - An OpenAI-style request too large for the context window gets a 413 before anything is sent to Ollama, since Ollama would otherwise silently cut it.
